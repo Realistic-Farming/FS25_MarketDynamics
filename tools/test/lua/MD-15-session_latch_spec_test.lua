@@ -27,6 +27,7 @@ MDMUtil = {
   getMonotonicHour   = function(m) return math.floor((m or MONO_NOW) / 3600000) end,
   getMonotonicDay    = function(m) return math.floor((m or MONO_NOW) / 86400000) end,
   getMonthLengthScale = function() return 1 end,
+  getDaysPerMonth    = function() return 1 end,
   resolveEventName   = function(desc, _, id) return (desc and desc.name) or id or "?" end,
 }
 MessageType = { HOUR_CHANGED = 1, DAY_CHANGED = 2 }
@@ -221,7 +222,7 @@ do
   T.eq("T1 incumbent: one raw minute fires one intraday tick", inc.marketEngine._intradayCalls, 1)
   T.eq("T2 incumbent: _reconcile never runs", inc._reconcileCalls, 0)
   T.eq("T3 incumbent: no calendar quote step is drawn", inc.marketEngine._hourlyCalls, 0)
-  T.eq("T4 incumbent: world-event raw-dt timer accumulates", inc.worldEvents.timer, 60000)
+  T.eq("T4 incumbent: no world-event raw-dt timer exists (events start on the day change)", inc.worldEvents.timer, nil)
   T.eq("T5 incumbent: BC expiry runs on mission time", bcIncumbent, 1)
   T.eq("T6 incumbent: BC canonical expiry does not run", bcCanonical, 0)
   inc:update(86400000)
@@ -248,7 +249,7 @@ do
   T.eq("T13 calendar: _reconcile runs once per frame", cal._reconcileCalls, 1)
   T.eq("T14 calendar: raw-dt intraday tick never fires", cal.marketEngine._intradayCalls, 0)
   T.eq("T15 calendar: raw-dt engine timer does not accumulate", cal.marketEngine.intradayTimer, 0)
-  T.eq("T16 calendar: world-event raw-dt timer does not accumulate", cal.worldEvents.timer, 0)
+  T.eq("T16 calendar: no world-event raw-dt timer exists", cal.worldEvents.timer, nil)
   T.eq("T17 calendar: BC expiry runs on the canonical clock", bcCanonical, 1)
   T.eq("T18 calendar: BC mission-time expiry does not run", bcIncumbent, 0)
   -- One crossed farming hour → one quote step on the calendar path only.
@@ -406,7 +407,7 @@ do
   T.eq("Z27 no live canonical firing time is retained", next1.worldEvents.registry.drought.lastFiredMonotonicMs, nil)
   T.eq("Z28 no calendar cursor is retained", next1.lastObservedMs, nil)
   T.eq("Z29 restored price row drops the history-day cursor", next1.marketEngine.prices[2].lastHistoryDay, nil)
-  T.eq("Z30 incumbent timers start from zero", next1.marketEngine.intradayTimer + next1.worldEvents.timer, 0)
+  T.eq("Z30 incumbent timers start from zero", next1.marketEngine.intradayTimer, 0)
   T.eq("Z30b no raw-dt daily timer exists (row 303)", next1.marketEngine.dailyTimer, nil)
   T.eq("Z31 the selection itself fires no event", (function() local n = 0; for _ in pairs(next1.worldEvents.active) do n = n + 1 end; return n end)(), 1)
   MarketSerializer:save(next1)
