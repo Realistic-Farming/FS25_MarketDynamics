@@ -44,9 +44,9 @@ local function cmdStatus(self)
         local now = MDMUtil.getGameTime()
         for _, ev in ipairs(activeEvents) do
             local remaining = math.max(0, ev.endsAt - now)
-            local mins      = math.floor(remaining / 60000)
-            print(string.format("    [ACTIVE] %-20s  intensity=%.2f  ~%d min remaining",
-                ev.name, ev.intensity, mins))
+            local days      = remaining / 86400000
+            print(string.format("    [ACTIVE] %-20s  intensity=%.2f  ~%.1f game days remaining",
+                ev.name, ev.intensity, days))
         end
     end
     print("==================")
@@ -142,17 +142,19 @@ local function cmdEvents(self)
         local active = g_MarketDynamics.worldEvents.active[id]
         local status
         if active then
-            local mins = math.floor(math.max(0, active.endsAt - now) / 60000)
-            status = string.format("ACTIVE (%.2f intensity, ~%d min left)", active.intensity, mins)
+            local days = math.max(0, active.endsAt - now) / 86400000
+            status = string.format("ACTIVE (%.2f intensity, ~%.1f game days left)", active.intensity, days)
         else
-            local cooldownLeft = math.max(0, (event.lastFiredAt + (event.cooldownMs or 0)) - now)
+            local cooldownMs   = WorldEventSystem.getCooldownMs(event)
+            local cooldownLeft = math.max(0, (event.lastFiredAt + cooldownMs) - now)
             if cooldownLeft > 0 then
-                status = string.format("cooldown (~%d min)", math.floor(cooldownLeft / 60000))
+                status = string.format("cooldown (~%.1f game days)", cooldownLeft / 86400000)
             else
                 status = "ready"
             end
         end
-        print(string.format("  %-22s  p=%.2f  %s", id, event.probability, status))
+        local perYear = WorldEventSystem.getHazardPerDay(event) * 12 * MDMUtil.getDaysPerMonth()
+        print(string.format("  %-22s  %.2f a year  %s", id, perYear, status))
     end
     print("=============================")
 end
