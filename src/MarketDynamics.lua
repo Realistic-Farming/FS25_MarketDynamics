@@ -309,7 +309,7 @@ function MarketDynamics:update(dt)
     -- Wait at least 1 second for session sync, and ensure environment is valid
     if g_currentMission and g_currentMission.time < 1000 then return end
     
-    local now = MDMUtil.getGameTime()
+    local now = MDMUtil.getMonotonicTime()
     if now <= 0 then return end -- environment not yet initialized
 
     -- Safety: If we just loaded, wait until the clock has caught up to the monotonic time of

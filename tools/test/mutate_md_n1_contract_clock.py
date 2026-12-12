@@ -55,6 +55,8 @@ MUTATIONS = [
      "the ledger deadline is not converted"),
     ("N18-no-guard-time-saved", SE, one('    xmlFile:setString("marketDynamics#contractClockTime", tostring(MDMUtil.getMonotonicTime()))\n', ""),
      "the own XML save writes no guard time"),
+    ("N20-load-time-offset", SE, one("    if type(savedLegacy) == \"number\" and type(savedMono) == \"number\" then return savedLegacy - savedMono end\n", ""),
+     "the conversion uses the offset at load, not the one the save was written under"),
     ("N19-no-guard-derived", SE, one("            coordinator.lastSavedContractTime = toContractClock(coordinator.lastSavedGameTime, clockOffset, true)\n", ""),
      "an old save gets no guard"),
 ]

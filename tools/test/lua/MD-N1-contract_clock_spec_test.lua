@@ -240,6 +240,37 @@ do
     T.eq("E5 its next save and load do not convert again", f4.contracts[2].deliveryTime, f3.contracts[2].deliveryTime)
 end
 
+
+-- the count was re-mapped between the save and this load: the save's own two clocks give the offset
+do
+    local function oldV3()
+        return {
+            ["marketDynamics#version"] = "3", ["marketDynamics#lastGameTime"] = tostring(9 * DAY),
+            ["marketDynamics#lastMonotonicTime"] = tostring(16 * DAY),
+            ["marketDynamics.futures.contract(0)#id"] = 5, ["marketDynamics.futures.contract(0)#farmId"] = 1,
+            ["marketDynamics.futures.contract(0)#fillTypeIndex"] = 7, ["marketDynamics.futures.contract(0)#fillTypeName"] = "WHEAT",
+            ["marketDynamics.futures.contract(0)#quantity"] = 1000, ["marketDynamics.futures.contract(0)#lockedPrice"] = 2,
+            ["marketDynamics.futures.contract(0)#deliveryTime"] = tostring(13 * DAY),
+            ["marketDynamics.futures.contract(0)#deliveryStartTime"] = tostring(8 * DAY),
+        }
+    end
+    setDay(4, 17)                                -- legacy 3 days, monotonic 16: the offset now is -13 days, at the save it was -7
+    XMLFile.load = function() return xmlHandle(oldV3()) end
+    local c, f = fresh()
+    MarketSerializer:load(c)
+    local k = firstContract(f)
+    T.eq("G1 the offset is the one the save was written under (4 days left, not 10)", k.deliveryTime, 20 * DAY)
+    T.eq("G2 the start follows it", k.deliveryStartTime, 15 * DAY)
+    T.eq("G3 the guard is the save's own monotonic time and does not exceed the clock", c.lastSavedContractTime, 16 * DAY)
+    local t = { version = 3, lastGameTime = 9 * DAY, lastMonotonicTime = 16 * DAY, contracts = { { id = 6, farmId = 1, fillTypeIndex = 7,
+        fillTypeName = "WHEAT", quantity = 10, lockedPrice = 2, deliveryTime = 13 * DAY, deliveryStartTime = 8 * DAY, delivered = 0,
+        valueReceived = 0, status = "active" } } }
+    local c2, f2 = fresh()
+    MarketSerializer:applyTable(c2, t)
+    T.eq("G4 the same through the ledger table", f2.contracts[6].deliveryTime, 20 * DAY)
+    T.eq("G5 and its guard", c2.lastSavedContractTime, 16 * DAY)
+end
+
 -- invariant: with no days-per-month change, every contract time equals today's value
 do
     setDay(30, 30, 1234567)
