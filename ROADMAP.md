@@ -87,3 +87,8 @@
 - [x] The guards that keep UsedPlus calls and contract settlement on the server read two mission fields the game never sets, so they never stopped a client. They now test `g_server`. A client no longer settles a contract itself or calls UsedPlus; a BC-managed settlement is sent to clients.
 - [x] Tests: `MD-Tn-up_server_guard_spec_test.lua` (development fails 8 of 20), battery 13 of 13.
 - [~] Not proved: in game, multiplayer. Clients no longer see the settlement notice (asked of the maintainers).
+## 2026-12-11: a reload keeps a contract the base game pays
+
+- [x] A futures contract that the base game's mission system pays stays marked that way after a save and reload from Market Dynamics' own file, so Market Dynamics does not pay or fine it a second time.
+- [x] Tests: `MD-bcmanaged-own_xml_spec_test.lua` (development fails 4), battery 13 of 13.
+- [~] Not proved: in game.

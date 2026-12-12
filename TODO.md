@@ -95,4 +95,8 @@
 
 - [x] Nine guards in `UPIntegration.lua` and `FuturesMarket.lua` now `g_server == nil`; `sendToClients` added to the two BC-managed settlement branches. Bar `MD-Tn-up_server_guard_spec_test.lua`; battery `tools/test/mutate_md_tn_up_guard.py`; `MD-170` stub gets a `g_server`.
 - [ ] Not changed: `BCIntegration._onMissionFinish` on clients, `AdminCommands.lua:187`, `durationHours` unit.
+## 2026-12-11: bcManaged kept in the own XML (persistence audit D11)
+
+- [x] `MarketSerializer:save` writes `#bcManaged` for each contract (the loader and the ledger block already carried it). Bar `MD-bcmanaged-own_xml_spec_test.lua` (development fails 4); battery `tools/test/mutate_md_bcmanaged.py`, 13 of 13.
+- [ ] Not changed here: the legacy event config migration ordering and the career-save hook question from the same audit row.
 - [~] In game (not run).
