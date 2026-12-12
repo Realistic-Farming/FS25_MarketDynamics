@@ -99,3 +99,8 @@
 - [ ] Known gap: a member of a farm who is not its manager can still create a very large contract for his own farm and forfeit it at once (the penalty is paid by his own farm). Whether create and forfeit should need the farm manager role is a question for the maintainers.
 - [ ] Known gap: a refused request is logged on the server only, the screen is not told.
 - [ ] Which product name a contract keeps (internal name, titles by index at display) is the fill type name fix (separate PR); this one only bounds the text.
+## 2026-12-11: bcManaged kept in the own XML (persistence audit D11)
+
+- [x] `MarketSerializer:save` writes `#bcManaged` for each contract (the loader and the ledger block already carried it). Bar `MD-bcmanaged-own_xml_spec_test.lua` (development fails 4); battery `tools/test/mutate_md_bcmanaged.py`, 13 of 13.
+- [ ] Not changed here: the legacy event config migration ordering and the career-save hook question from the same audit row.
+- [~] In game (not run).

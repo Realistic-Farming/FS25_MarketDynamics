@@ -89,3 +89,8 @@
 - [x] One check (`MDMContractRequestEvent.authorize`) serves the own event and the NetworkSync handler; the parameter cleaning is in `execute`, so the host and single player path gets it too. A connection with no user is refused. The BetterContracts entry (`BCIntegration.onBCContractCreated`, called by another mod's code, not by a player request) is not changed.
 - [x] Bar `MD-T1-contract_request_trust_spec_test.lua` through the own event and the NetworkSync handler; battery `tools/test/mutate_md_t1_contract_trust.py`.
 - [~] Not proved: a multiplayer session with two machines (see the pull request for the in-game test).
+## 2026-12-11: a reload keeps a contract the base game pays
+
+- [x] A futures contract that the base game's mission system pays stays marked that way after a save and reload from Market Dynamics' own file, so Market Dynamics does not pay or fine it a second time.
+- [x] Tests: `MD-bcmanaged-own_xml_spec_test.lua` (development fails 4), battery 13 of 13.
+- [~] Not proved: in game.
