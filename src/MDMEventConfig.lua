@@ -79,6 +79,8 @@ end
 -- True when the event already holds a built-in modifier (not one of its own custom
 -- ones, whose ids carry "_cfg_") on this fill type. A custom crop that the built-in list
 -- already covers is then skipped, so the event factor is not applied twice.
+-- For an event with two groups (Cold Snap boost and suppress) a custom crop that sits in
+-- either group is skipped, so it does not get the boost on top of its own group's factor.
 function MDMEventConfig.hasBuiltInModifier(eventId, fillTypeIndex)
     local engine = g_MarketDynamics and g_MarketDynamics.marketEngine
     local entry = engine and engine.prices and engine.prices[fillTypeIndex]
