@@ -44,9 +44,9 @@ local function cmdStatus(self)
         local now = MDMUtil.getGameTime()
         for _, ev in ipairs(activeEvents) do
             local remaining = math.max(0, ev.endsAt - now)
-            local mins      = math.floor(remaining / 60000)
-            print(string.format("    [ACTIVE] %-20s  intensity=%.2f  ~%d min remaining",
-                ev.name, ev.intensity, mins))
+            local days      = remaining / 86400000
+            print(string.format("    [ACTIVE] %-20s  intensity=%.2f  ~%.1f game days remaining",
+                ev.name, ev.intensity, days))
         end
     end
     print("==================")
@@ -61,7 +61,19 @@ local function cmdRelease(self)
     print(ReleaseGate.status(optIn))
 end
 
+-- World events belong to the machine that owns the market state (single player, host,
+-- dedicated server). A client that fired or expired one would change only its own table,
+-- and sendToClients does nothing there, so the server and the other players would not see it.
+local function isEventOwner(name)
+    if g_currentMission ~= nil and g_currentMission:getIsServer() then
+        return true
+    end
+    print("[MDM] " .. name .. ": only the server (single player, host or dedicated) can change events")
+    return false
+end
+
 local function cmdEvent(self, eventId)
+    if not isEventOwner("mdmEvent") then return end
     if not eventId or eventId == "" then
         print("[MDM] Usage: mdmEvent <eventId>")
         print("[MDM] Run 'mdmEvents' to see available IDs")
@@ -85,6 +97,7 @@ local function cmdEvent(self, eventId)
 end
 
 local function cmdExpire(self, eventId)
+    if not isEventOwner("mdmExpire") then return end
     if not eventId or eventId == "" then
         print("[MDM] Usage: mdmExpire <eventId>")
         return
@@ -142,17 +155,19 @@ local function cmdEvents(self)
         local active = g_MarketDynamics.worldEvents.active[id]
         local status
         if active then
-            local mins = math.floor(math.max(0, active.endsAt - now) / 60000)
-            status = string.format("ACTIVE (%.2f intensity, ~%d min left)", active.intensity, mins)
+            local days = math.max(0, active.endsAt - now) / 86400000
+            status = string.format("ACTIVE (%.2f intensity, ~%.1f game days left)", active.intensity, days)
         else
-            local cooldownLeft = math.max(0, (event.lastFiredAt + (event.cooldownMs or 0)) - now)
+            local cooldownMs   = WorldEventSystem.getCooldownMs(event)
+            local cooldownLeft = math.max(0, (event.lastFiredAt + cooldownMs) - now)
             if cooldownLeft > 0 then
-                status = string.format("cooldown (~%d min)", math.floor(cooldownLeft / 60000))
+                status = string.format("cooldown (~%.1f game days)", cooldownLeft / 86400000)
             else
                 status = "ready"
             end
         end
-        print(string.format("  %-22s  p=%.2f  %s", id, event.probability, status))
+        local perYear = WorldEventSystem.getHazardPerDay(event) * 12 * MDMUtil.getDaysPerMonth()
+        print(string.format("  %-22s  %.2f a year  %s", id, perYear, status))
     end
     print("=============================")
 end

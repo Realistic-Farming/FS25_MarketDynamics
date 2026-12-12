@@ -90,3 +90,15 @@
 - [x] Bars: `MD-16-sale_phase_wiring_spec_test.lua` (from `addFillLevelFromTool`), the MD-16 spec's provider cases rebuilt on `fixtures/stockguard_handle_mirror.lua`; battery 12 of 12.
 - [ ] The preview (`_resolveSaleQuote`) stays BASELINE_ONLY until the PREVIEW read context and the Wizard load-value surface exist.
 - [~] In game (owed): the TESTING.md row for this PR; needs StockGuard #75 and SoilFertilizer #1150 for the origin to be known.
+
+## 2026-12-10: world events run on the game calendar (proposal #178, MD-A1)
+
+- [x] `WorldEventSystem:stepDays(n)`, `_syncPeriodLength`, descriptor fields `ratePerYear`, `cooldownMonths`, `minDurationMonths`, `maxDurationMonths` (old fields still work); the ten event files carry the new values; `_advanceEventDays` replaces the 5 minute event phase; default model draws on `DAY_CHANGED`; event expiry reads the monotonic deadline on both models.
+- [~] Owed: in-game check; FarmTablet remaining-time display (other mod); decision 3 (Rare = 0.15), decision 6 (reload re-roll), maize names (MD-A3), stack bound (MD-A2), price tick (MD-A4).
+- [ ] Third-party events with the old fields keep minute durations until their authors move to the month fields.
+
+## 2026-12-12: mdmEvent and mdmExpire run only on the server
+
+- [x] `isEventOwner` gate in `src/AdminCommands.lua` (`g_currentMission:getIsServer()`); read-only commands unchanged. Bar `MD-E9-console_server_gate_spec_test.lua`; battery `tools/test/mutate_md_e9_console_gate.py`.
+- [ ] Not changed: a remote admin firing events on a dedicated server (needs a network event); the dialog force button; its text names `mdmForceEvent`, which does not exist.
+- [~] In game (not run).
