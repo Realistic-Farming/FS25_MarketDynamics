@@ -97,3 +97,8 @@
 - [x] Bar `MD-settings_sync_table_spec_test.lua` (39 rows), battery `tools/test/mutate_md_settings_sync.py` (18 of 18), suite 903 of 903.
 - [~] Owed: in game, multiplayer: a client admin changes Event Frequency in the event-settings dialog, then opens F5 and sees the new value.
 - [ ] Known gap: a NetworkSync client gets settings only after an event-settings change (no settings in the NetworkSync state array).
+## 2026-12-11: bcManaged kept in the own XML (persistence audit D11)
+
+- [x] `MarketSerializer:save` writes `#bcManaged` for each contract (the loader and the ledger block already carried it). Bar `MD-bcmanaged-own_xml_spec_test.lua` (development fails 4); battery `tools/test/mutate_md_bcmanaged.py`, 13 of 13.
+- [ ] Not changed here: the legacy event config migration ordering and the career-save hook question from the same audit row.
+- [~] In game (not run).

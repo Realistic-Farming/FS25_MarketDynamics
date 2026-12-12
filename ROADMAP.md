@@ -88,3 +88,8 @@
 - [x] The four personal settings (`showContractHUD`, `debugMode`, `showEventNotifications`, `eventNotificationBanner`) are no longer overwritten by another player's sync; the logger follows the player's own `debugMode`. Bar `MD-settings_sync_table_spec_test.lua`, 39 of 39 (development fails 19 rows, then stops at the first call to the new function); battery `mutate_md_settings_sync.py`, 18 of 18.
 - [~] Not proved: a multiplayer session.
 - Not here: with NetworkSync installed the join request is skipped and its state array carries no settings, so such a client gets the settings only after an event-settings change.
+## 2026-12-11: a reload keeps a contract the base game pays
+
+- [x] A futures contract that the base game's mission system pays stays marked that way after a save and reload from Market Dynamics' own file, so Market Dynamics does not pay or fine it a second time.
+- [x] Tests: `MD-bcmanaged-own_xml_spec_test.lua` (development fails 4), battery 13 of 13.
+- [~] Not proved: in game.
