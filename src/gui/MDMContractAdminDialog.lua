@@ -168,7 +168,7 @@ function MDMContractAdminDialog:_populate()
     local isAdmin  = self.isAdmin
 
     -- Left column details
-    if self.admCropValue     then self.admCropValue:setText(MDMUtil.fillTypeTitle(c.fillTypeIndex, c.fillTypeName) or "?") end
+    if self.admCropValue     then self.admCropValue:setText(c.fillTypeName or "?") end
     if self.admQtyValue      then self.admQtyValue:setText(self:_fmt(c.quantity) .. " L") end
     if self.admPriceValue    then
         -- [#170] Money through the game's money formatter (MDMHUD.money), never a fixed "$".

@@ -22,8 +22,10 @@ MUTATIONS = [
      "a farm manager creates for any farm (the old rule)"),
     ("T3-client-price-kept", EV, one("lockedPrice      = price,", "lockedPrice      = params.lockedPrice,"),
      "the client's locked price is stored"),
-    ("T4-client-name-kept", EV, one("fillTypeName     = ftName,", "fillTypeName     = params.fillTypeName,"),
-     "the display title is stored as the name"),
+    ("T4-name-unbounded", EV, one("if #name > MDMContractRequestEvent.MAX_NAME_LENGTH then name = name:sub(1, MDMContractRequestEvent.MAX_NAME_LENGTH) end", ""),
+     "a 500 character name is stored"),
+    ("T4b-empty-name", EV, one('if type(name) ~= "string" or name == "" then name = ftName end', ""),
+     "an empty name is stored"),
     ("T5-no-quantity-max", EV, one(" or qty > MDMContractRequestEvent.MAX_QUANTITY_L", ""),
      "an absurd quantity is accepted"),
     ("T6-zero-quantity-ok", EV, one("or qty <= 0 or", "or qty < 0 or"),
@@ -70,10 +72,6 @@ MUTATIONS = [
      "no slack for a client clock ahead of the server's"),
     ("T26-admin-field-dropped", EV, one("    return user.isMasterUser == true or user.isAdmin == true\nend", "    return user.isMasterUser == true\nend"),
      "the isAdmin field no longer counts"),
-    ("T27-title-not-used", "src/FuturesMarket.lua", one("        return MDMUtil.fillTypeTitle(contract.fillTypeIndex, contract.fillTypeName)", "        return contract.fillTypeName"),
-     "the settlement messages print the stored internal name"),
-    ("T28-title-ignores-index", "src/Logger.lua", one("    if ft ~= nil and type(ft.title) == \"string\" and ft.title ~= \"\" then\n        return ft.title", "    if false then\n        return ft.title"),
-     "the title helper always returns the stored name"),
 ]
 
 def sha(path):

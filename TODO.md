@@ -97,4 +97,5 @@
 - [x] Bar and battery as in ROADMAP.md.
 - [~] Owed: a multiplayer check with two machines (a client who is not an admin creates a contract for his own farm and it shows the screen price).
 - [ ] Known gap: a member of a farm who is not its manager can still create a very large contract for his own farm and forfeit it at once (the penalty is paid by his own farm). Whether create and forfeit should need the farm manager role is a question for the maintainers.
-- [ ] Known gap: the UsedPlus deal name (`UPIntegration`) still prints the stored (internal) name; a refused request is logged on the server only, the screen is not told.
+- [ ] Known gap: a refused request is logged on the server only, the screen is not told.
+- [ ] Which product name a contract keeps (internal name, titles by index at display) is the fill type name fix (separate PR); this one only bounds the text.

@@ -126,21 +126,6 @@ end
 -- The correct base is absolute game-world time:
 --   (currentDay - 1) * 86400000 + dayTime
 -- This is stable across saves and reloads.
--- The title of a fill type in THIS machine's game language, by index. A contract stores the
--- engine's internal name (MDMContractRequestEvent), so every contract display reads the title
--- through here and falls back to the stored name when the index is unknown (an unresolved
--- contract, or a saved contract that still holds a title).
-function MDMUtil.fillTypeTitle(fillTypeIndex, fallbackName)
-    local ft = nil
-    if fillTypeIndex ~= nil and g_fillTypeManager ~= nil then
-        ft = g_fillTypeManager:getFillTypeByIndex(fillTypeIndex)
-    end
-    if ft ~= nil and type(ft.title) == "string" and ft.title ~= "" then
-        return ft.title
-    end
-    return fallbackName
-end
-
 function MDMUtil.getGameTime()
     local env = g_currentMission and g_currentMission.environment
     if not env then return 0 end

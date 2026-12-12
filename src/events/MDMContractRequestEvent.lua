@@ -79,6 +79,7 @@ end
 MDMContractRequestEvent.MAX_QUANTITY_L   = 100000000   -- the Market screen's own limit (MDMCustomInputDialog)
 MDMContractRequestEvent.MAX_DELIVERY_DAYS = 3650       -- the Market screen's own limit (MDMCustomInputDialog)
 MDMContractRequestEvent.MAX_WIRE_SECONDS = 2147483647  -- deadlines travel as Int32 seconds
+MDMContractRequestEvent.MAX_NAME_LENGTH  = 64          -- a product title is far shorter in every game language
 
 local function isFiniteNumber(v)
     return type(v) == "number" and v == v and v ~= math.huge and v ~= -math.huge
@@ -131,8 +132,8 @@ function MDMContractRequestEvent.authorize(userId, action, params)
 end
 
 -- The server decides the terms of a new contract. Returns a clean params table, or nil
--- and a reason. The locked price is the server's own quote; the name is the engine's
--- internal name for the index; quantity and deadline stay inside the Market screen's limits.
+-- and a reason. The locked price is the server's own quote, the product must be a registered
+-- fill type, and quantity and deadline stay inside the Market screen's limits.
 function MDMContractRequestEvent.cleanCreateParams(params)
     if type(params) ~= "table" then return nil, "no params" end
     local mdm = g_MarketDynamics
@@ -151,6 +152,12 @@ function MDMContractRequestEvent.cleanCreateParams(params)
     if not isFiniteNumber(ft) or ft ~= math.floor(ft) then return nil, "bad fillTypeIndex " .. tostring(ft) end
     local ftName = g_fillTypeManager ~= nil and g_fillTypeManager:getFillTypeNameByIndex(ft) or nil
     if type(ftName) ~= "string" or ftName == "" then return nil, "unknown fillTypeIndex " .. tostring(ft) end
+
+    -- The name is text other players read, so it is bounded. The engine's internal name stands in
+    -- when the request has none. (Which name a contract keeps is decided where it is created.)
+    local name = params.fillTypeName
+    if type(name) ~= "string" or name == "" then name = ftName end
+    if #name > MDMContractRequestEvent.MAX_NAME_LENGTH then name = name:sub(1, MDMContractRequestEvent.MAX_NAME_LENGTH) end
 
     local price = engine:getPrice(ft)
     if not isFiniteNumber(price) or price <= 0 then return nil, "no quote for fillTypeIndex " .. tostring(ft) end
@@ -185,7 +192,7 @@ function MDMContractRequestEvent.cleanCreateParams(params)
     return {
         farmId           = farmId,
         fillTypeIndex    = ft,
-        fillTypeName     = ftName,
+        fillTypeName     = name,
         quantity         = qty,
         lockedPrice      = price,
         deliveryTimeMs   = due,

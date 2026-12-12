@@ -848,7 +848,7 @@ local function paintContractsBand(container)
             setVis(qtyEl, true)
             setVis(priceEl, true)
             setVis(statusEl, true)
-            setText(cropEl, tostring(MDMUtil.fillTypeTitle(c.fillTypeIndex, c.fillTypeName) or fillTypeTitle(c.fillTypeIndex) or "?"))
+            setText(cropEl, tostring(c.fillTypeName or fillTypeTitle(c.fillTypeIndex) or "?"))
             local qty = tonumber(c.quantity) or 0
             setText(qtyEl, string.format("%.0f L", qty))
             local locked = tonumber(c.lockedPrice) or 0
@@ -1044,7 +1044,7 @@ local function paintContractsCancelChip(container)
         setText(pickEl, tr("md_rf_pda_ct_pick", "Click a deal above to pick it."))
     else
         setText(pickEl, string.format(tr("md_rf_pda_ct_picked", "Picked: %s, %s L"),
-            tostring(MDMUtil.fillTypeTitle(c.fillTypeIndex, c.fillTypeName) or fillTypeTitle(c.fillTypeIndex) or "?"),
+            tostring(c.fillTypeName or fillTypeTitle(c.fillTypeIndex) or "?"),
             fmtInt(tonumber(c.quantity) or 0)))
     end
     setNcBtn(container, "mdCancelBtn", tr("md_rf_pda_ct_cancel", "Cancel deal"), active, false)
@@ -1518,7 +1518,7 @@ function MdRfPdaGuest.onCancelContract(container)
         -- player or a listen host - sendToServer runs the forfeit inline, and the repaint below
         -- re-reads the contract list, so the deal is already gone by the time the player reads this.
         -- Saying "when the server confirms" there is simply wrong. A dedicated client still waits.
-        local fillName = tostring(MDMUtil.fillTypeTitle(c.fillTypeIndex, c.fillTypeName) or fillTypeTitle(c.fillTypeIndex) or "?")
+        local fillName = tostring(c.fillTypeName or fillTypeTitle(c.fillTypeIndex) or "?")
         if isServerSession() then
             _ctFeedback = string.format(tr("md_rf_pda_ct_cancelled", "Cancelled: %s. Leave-early fee charged."), fillName)
         else

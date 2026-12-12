@@ -195,9 +195,13 @@ for _, tname in ipairs({ "event", "networksync" }) do
     T.eq(t("5h the stored time scale is the server's"), only() and only().createdTimeScale, 5)
     g_currentMission.timeScale = 1
 
-    -- (6) the internal name, not the display title
-    reset(); send(2, E.ACTION_CREATE, good({ fillTypeName = "Weizen (grain)" }))
-    T.eq(t("6 the stored name is the internal name"), only() and only().fillTypeName, "WHEAT")
+    -- (6) the name is text other players read: bounded, never nil
+    reset(); send(2, E.ACTION_CREATE, good({ fillTypeName = string.rep("x", 500) }))
+    T.eq(t("6 a 500 character name is cut to 64"), only() and #only().fillTypeName, 64)
+    reset(); send(2, E.ACTION_CREATE, good({ fillTypeName = "" }))
+    T.eq(t("6b an empty name becomes the engine's name"), only() and only().fillTypeName, "WHEAT")
+    reset(); send(2, E.ACTION_CREATE, good({ fillTypeName = "Weizen" }))
+    T.eq(t("6c a normal title is kept (which name a contract keeps is decided at creation)"), only() and only().fillTypeName, "Weizen")
 
     -- (5) forfeit
     reset(); send(2, E.ACTION_CREATE, good())
@@ -230,7 +234,7 @@ T.ok("event: a connection with no user cannot admin-cancel", futures.contracts[o
 reset(); transports.host(nil, E.ACTION_CREATE, good({ lockedPrice = QUOTE * 10, fillTypeName = "Weizen" }))
 T.eq("host: one contract", count(), 1)
 T.near("host: stored price is the quote (the Market screen's invariant)", only() and only().lockedPrice or -1, QUOTE, 1e-9)
-T.eq("host: stored name is the internal name", only() and only().fillTypeName, "WHEAT")
+T.eq("host: the title is kept, bounded", only() and only().fillTypeName, "Weizen")
 reset(); transports.host(nil, E.ACTION_CREATE, good({ quantity = -1 }))
 T.eq("host: a bad quantity is refused too", count(), 0)
 

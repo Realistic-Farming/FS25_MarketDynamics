@@ -42,8 +42,7 @@ g_i18n = {
     getCurrencySymbol = function() return "HUF" end,
 }
 
-MDMUtil = { getGameTime = function() return MDMUtil.now or 1000 end, getMonotonicTime = function() return 1000 end,
-  fillTypeTitle = function(_, name) return name end }
+MDMUtil = { getGameTime = function() return MDMUtil.now or 1000 end, getMonotonicTime = function() return 1000 end }
 MDMLog = { info = function() end, warn = function() end, debug = function() end, error = function() end }
 UPIntegration = { onContractCreated = function() end, onContractFulfilled = function() end, onContractDefaulted = function() end,
                   getPenaltyModifier = function() return 1 end, save = function() end, load = function() end }

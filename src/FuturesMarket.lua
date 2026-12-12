@@ -39,14 +39,6 @@ function FuturesMarket.new()
     return self
 end
 
--- The product's name for a player-facing message: the title in this machine's language, by index.
-local function contractTitle(contract)
-    if MDMUtil ~= nil and type(MDMUtil.fillTypeTitle) == "function" then
-        return MDMUtil.fillTypeTitle(contract.fillTypeIndex, contract.fillTypeName)
-    end
-    return contract.fillTypeName
-end
-
 -- Create a new futures contract.
 -- params = { farmId, fillTypeIndex, fillTypeName, quantity, lockedPrice, deliveryTimeMs }
 -- Returns contractId.
@@ -256,10 +248,10 @@ function FuturesMarket:_fulfillContract(id)
         local msg
         if settlement >= 0 then
             msg = string.format("Contract fulfilled: %s - settled at locked price (+%s)",
-                contractTitle(contract), amtStr)
+                contract.fillTypeName, amtStr)
         else
             msg = string.format("Contract fulfilled: %s - settled at locked price (-%s, market was higher)",
-                contractTitle(contract), amtStr)
+                contract.fillTypeName, amtStr)
         end
         g_currentMission:addIngameNotification(FSBaseMission.INGAME_NOTIFICATION_OK, msg)
     end
@@ -335,10 +327,10 @@ function FuturesMarket:_defaultContract(id)
         local msg
         if net >= 0 then
             msg = string.format("Contract defaulted: %s - %dL/%dL delivered, settled +%s after penalty",
-                contractTitle(contract), delivered, contract.quantity, amtStr)
+                contract.fillTypeName, delivered, contract.quantity, amtStr)
         else
             msg = string.format("Contract defaulted: %s - %dL/%dL delivered, charged %s after penalty",
-                contractTitle(contract), delivered, contract.quantity, amtStr)
+                contract.fillTypeName, delivered, contract.quantity, amtStr)
         end
         g_currentMission:addIngameNotification(FSBaseMission.INGAME_NOTIFICATION_CRITICAL, msg)
     end

@@ -1213,7 +1213,7 @@ function MDMMarketScreen:_populateContractCell(index, cell)
     local statusEl   = cell:getDescendantByName("contractStatus")
 
     if cropEl then
-        cropEl:setText(MDMUtil.fillTypeTitle(data.fillTypeIndex, data.fillTypeName) or "?")
+        cropEl:setText(data.fillTypeName or "?")
     end
     if qtyEl then
         local fmt = g_i18n:getText("mdm_qty_fmt") or "%.0fL"
