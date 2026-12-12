@@ -288,19 +288,12 @@ function FuturesMarket:_fulfillContract(id)
     MDMLog.info(string.format("FuturesMarket: contract #%d FULFILLED — locked value $%.2f, received at market $%.2f, settlement $%.2f",
         id, totalTarget, (contract.valueReceived or 0), settlement))
 
-    -- HUD notification (only show to the owning farm's local player)
-    if g_localPlayer and g_localPlayer.farmId == contract.farmId then
-        local amtStr = g_i18n:formatMoney(math.floor(math.abs(settlement) + 0.5), 0, true, false)
-        local msg
-        if settlement >= 0 then
-            msg = string.format("Contract fulfilled: %s - settled at locked price (+%s)",
-                FuturesMarket.displayName(contract), amtStr)
-        else
-            msg = string.format("Contract fulfilled: %s - settled at locked price (-%s, market was higher)",
-                FuturesMarket.displayName(contract), amtStr)
-        end
-        g_currentMission:addIngameNotification(FSBaseMission.INGAME_NOTIFICATION_OK, msg)
-    end
+    -- Tell the owning farm's players, on every machine (MDMContractNoticeEvent).
+    MDMContractNoticeEvent.announce({
+        farmId = contract.farmId, kind = MDMContractNoticeEvent.KIND_FULFILLED,
+        fillTypeIndex = contract.fillTypeIndex, fillTypeName = contract.fillTypeName,
+        delivered = contract.delivered, quantity = contract.quantity, net = settlement,
+    })
 
     -- Notify UPIntegration for credit score reporting (report the full contract value).
     UPIntegration.onContractFulfilled(id, contract.farmId, totalTarget)
@@ -367,19 +360,12 @@ function FuturesMarket:_defaultContract(id)
         "FuturesMarket: contract #%d DEFAULTED — delivered settlement $%.2f, penalty -$%.2f, received at market $%.2f, net $%.2f",
         id, deliveredSettlement, penalty, (contract.valueReceived or 0), net))
 
-    -- HUD notification (only show to the owning farm's local player)
-    if g_localPlayer and g_localPlayer.farmId == contract.farmId then
-        local amtStr = g_i18n:formatMoney(math.floor(math.abs(net) + 0.5), 0, true, false)
-        local msg
-        if net >= 0 then
-            msg = string.format("Contract defaulted: %s - %dL/%dL delivered, settled +%s after penalty",
-                FuturesMarket.displayName(contract), delivered, contract.quantity, amtStr)
-        else
-            msg = string.format("Contract defaulted: %s - %dL/%dL delivered, charged %s after penalty",
-                FuturesMarket.displayName(contract), delivered, contract.quantity, amtStr)
-        end
-        g_currentMission:addIngameNotification(FSBaseMission.INGAME_NOTIFICATION_CRITICAL, msg)
-    end
+    -- Tell the owning farm's players, on every machine (MDMContractNoticeEvent).
+    MDMContractNoticeEvent.announce({
+        farmId = contract.farmId, kind = MDMContractNoticeEvent.KIND_DEFAULTED,
+        fillTypeIndex = contract.fillTypeIndex, fillTypeName = contract.fillTypeName,
+        delivered = delivered, quantity = contract.quantity, net = net,
+    })
 
     -- Notify UPIntegration for credit score reporting.
     UPIntegration.onContractDefaulted(id, contract.farmId, penalty)

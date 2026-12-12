@@ -105,3 +105,11 @@
 - [x] Bar `MD-T10-delivery_order_spec_test.lua`, battery `tools/test/mutate_md_t10.py`, 11 of 11.
 - [~] In game (owed): two contracts for one product, one sale across both.
 - [ ] Open for the maintainers: oldest first (written rule) or nearest deadline first.
+
+## 2026-12-12: contract settlement messages reach every player of the owning farm
+
+- [x] New `MDMContractNoticeEvent` (farm, kind, fill type index and name, delivered, quantity, net amount). `FuturesMarket:_fulfillContract` and `_defaultContract` call `MDMContractNoticeEvent.announce`: the server shows it for its own local player once and broadcasts it with no local-run flag; a client shows it only when its player belongs to the contract's farm. Registered in `modDesc.xml`.
+- [x] Four new texts (`mdm_notice_*`) in all 26 language files, English behind `[EN]` where untranslated. `MD-170` and `MD-16` bars adjusted for the new texts and the event file.
+- [x] Bar `MD-T7-settlement_notice_spec_test.lua` and `notice-keys-check.mjs`, battery `tools/test/mutate_md_t7.py`, 21 of 21.
+- [~] In game (owed, multiplayer): a client's contract defaults and the client sees the amount the server charged.
+- [ ] Not stored: a notice for a farm with no member online.

@@ -92,3 +92,8 @@
 
 - [x] When a farm has two or more active contracts for the same product, a sale now always fills the oldest one first (the lowest contract number). Before, the order followed the table layout, so the older contract could default at its deadline while a newer one was full, and the Market Dynamics organic-premium path split the same sale a third way (contract 10 before contract 2).
 - Not here: filling the contract with the nearest deadline first; the written rule is oldest first, and a change is the maintainers' call.
+
+## 2026-12-12: contract settlement messages reach every player of the owning farm
+
+- [x] When a futures contract is fulfilled or defaulted, the players of the farm that owns it now see the message with the amount the server booked, on a dedicated server and on a client as well. Before, the message was shown with the server machine's own player only: nobody on a dedicated server, only the host (for his own farm) on a listen server, never a client. The text is in the player's own language (new texts in all 26 language files, English where there is no translation yet) and names the product by its title in that language.
+- Not here: a farm with no member online at settlement time sees no message (the contract list shows the settled status at the next join); contracts managed by BetterContracts show no Market Dynamics message, as before.

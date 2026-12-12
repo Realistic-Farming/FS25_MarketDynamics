@@ -1,4 +1,4 @@
---!load: src/MarketEngine.lua, src/FuturesMarket.lua, src/md16/Md16Values.lua, src/md16/Md16Material.lua, src/md16/Md16FuturesPlan.lua
+--!load: src/MarketEngine.lua, src/FuturesMarket.lua, src/events/MDMContractNoticeEvent.lua, src/md16/Md16Values.lua, src/md16/Md16Material.lua, src/md16/Md16FuturesPlan.lua
 -- MD-T10: a sale fills the farm's OLDEST matching contract first (the tracker's
 -- own comment), on both paths. `pairs` gives no order, and the MD-16 plan sorted
 -- the ids as TEXT, so contract 10 came before contract 2. Runs the real
