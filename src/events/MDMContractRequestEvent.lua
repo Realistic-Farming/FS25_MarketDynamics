@@ -85,11 +85,12 @@ local function isFiniteNumber(v)
 end
 
 -- True for a server admin (master user). getIsMasterUser is what the other suite mods
--- use; the fields stay as the fallback for a user object without the method.
+-- use; the two fields the mod read before stay as a second way in, so nobody who passed
+-- before is refused now.
 function MDMContractRequestEvent.isAdminUser(user)
     if user == nil then return false end
-    if type(user.getIsMasterUser) == "function" then
-        return user:getIsMasterUser() == true
+    if type(user.getIsMasterUser) == "function" and user:getIsMasterUser() == true then
+        return true
     end
     return user.isMasterUser == true or user.isAdmin == true
 end
@@ -167,14 +168,19 @@ function MDMContractRequestEvent.cleanCreateParams(params)
         local ts = g_currentMission ~= nil and g_currentMission.timeScale or 1
         if isFiniteNumber(ts) and ts > 1 then scale = ts end
     end
-    local maxDue = now + MDMContractRequestEvent.MAX_DELIVERY_DAYS * 86400000.0 * scale
+    -- One day of slack: the client builds the deadline from its own clock, which can be a few
+    -- milliseconds ahead of the server's.
+    local maxDue = now + (MDMContractRequestEvent.MAX_DELIVERY_DAYS * scale + 1) * 86400000.0
     if not isFiniteNumber(due) or due <= now or due > maxDue
         or due / 1000 > MDMContractRequestEvent.MAX_WIRE_SECONDS then
         return nil, "bad deadline " .. tostring(due)
     end
 
-    local createdScale = params.createdTimeScale
-    if not isFiniteNumber(createdScale) or createdScale <= 0 then createdScale = 1 end
+    -- The time scale the deadline was checked against, not what the client says it was.
+    local createdScale = 1
+    if g_currentMission ~= nil and isFiniteNumber(g_currentMission.timeScale) and g_currentMission.timeScale > 0 then
+        createdScale = g_currentMission.timeScale
+    end
 
     return {
         farmId           = farmId,
