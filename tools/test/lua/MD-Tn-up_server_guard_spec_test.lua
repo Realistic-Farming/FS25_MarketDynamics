@@ -47,7 +47,8 @@ local function hooks()
     up.getCreditScore(1)
     up.onWorldEventFired("drought", 1.0, 3600000)
     up.onWorldEventExpired("drought")
-    up.reregisterActiveContracts({ [2] = contract() })
+    local c2 = contract(); c2.id = 2
+    up.reregisterActiveContracts({ [2] = c2 })
 end
 
 -- A. a multiplayer client (no g_server): no call into UsedPlus.
