@@ -81,3 +81,17 @@
 
 - [x] The captured-origin organic premium now pays at a station sale: a load StockGuard captured with SoilFertilizer's harvestOrganicOriginV1 on it earns up to 20% for its proved organic share, and a known suitable SG-3 grade A or B adds 15% or 5% beside it. Contract litres keep their baseline. A load with no proved facts pays exactly what it paid before.
 - Not here: the load-value preview and its Esc surface (Wizard craft), production-point and Dairy paths, and SG-4. The in-game check is the TESTING.md row for this PR.
+
+## 2026-12-10: world events run on the game calendar (proposal #178, MD-A1)
+
+- [x] Each event kind has a rate per game year and a duration and cooldown in game months (about 0.7 starts a year in all, 4 to 14 months each) instead of about 1,090 starts a game year lasting minutes. One draw per game day crossed, on both economic models; nothing starts on raw `dt`. A days-per-month change in the middle of an event scales its remaining life and cooldown.
+- [x] Tests: `MD-A1-events_on_game_calendar_spec_test.lua` (88 rows; 36 fail on development before the file stops at the first row that needs the new code); battery `mutate_md_a1_events_calendar.cjs`.
+- [~] Not proved: in game, multiplayer, FarmTablet's minute display of a months-long event, UsedPlus reading of the duration.
+- Draft until the decisions on the proposal are made.
+
+## 2026-12-12: the calendar model unsubscribes with the right argument order (MD-T5)
+
+- [x] `MarketDynamics:delete` now removes the calendar model's HOUR_CHANGED and DAY_CHANGED subscriptions (the call had the callback and the target swapped, so nothing matched and a deleted coordinator kept receiving ticks). This is MAINTENANCE row 307.
+- [x] Tests: `MD-T5-calendar_unsubscribe_spec_test.lua` (14 rows; 5 fail before the change); battery `mutate_md_t5_calendar_unsubscribe.cjs`, 12 of 12 killed.
+- [~] Not proved: in game (a second save in one process).
+- Draft: stacked on the calendar events change (#179).

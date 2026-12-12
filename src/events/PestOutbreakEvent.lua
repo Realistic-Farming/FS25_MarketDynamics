@@ -6,7 +6,7 @@
 --   factor = 1.20 + intensity * 0.40
 --
 -- Affected crops: POTATO, SUGARBEET
--- Duration: 15-30 in-game minutes | Cooldown: 60 in-game minutes | p = 0.05
+-- Duration: 6-14 game months | Cooldown: 12 game months | about 0.1 a year
 --
 -- Author: tison (dev-1)
 
@@ -59,12 +59,12 @@ table.insert(MDM_pendingRegistrations, {
     id             = EVENT_ID,
     nameKey        = "mdm_event_pest_outbreak",
     name           = "Root Crop Blight",
-    probability    = 0.05,
+    ratePerYear    = 0.1,    -- expected starts per game year
     minIntensity   = 0.3,
     maxIntensity   = 1.0,
-    cooldownMs     = 60 * 60 * 1000,   -- 1 hour
-    minDurationMs  = 15 * 60 * 1000,   -- 15-30 minutes
-    maxDurationMs  = 30 * 60 * 1000,
+    cooldownMonths = 12,
+    minDurationMonths = 6,   -- game months, any days-per-month setting
+    maxDurationMonths = 14,
     onFire         = onFire,
     onExpire       = onExpire,
 })
