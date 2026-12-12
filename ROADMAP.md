@@ -94,3 +94,9 @@
 - [x] A futures contract that the base game's mission system pays stays marked that way after a save and reload from Market Dynamics' own file, so Market Dynamics does not pay or fine it a second time.
 - [x] Tests: `MD-bcmanaged-own_xml_spec_test.lua` (development fails 4), battery 13 of 13.
 - [~] Not proved: in game.
+
+## 2026-12-12: a career loads only its own market file
+
+- [x] A career with no market file of its own starts fresh. Before, a new career could load the file of another career from the slot folder or `tempsavegame`, with that career's contracts and prices. Save writes only into the career's own folder.
+- [x] Tests: `MD-T8-load_fallback_spec_test.lua` (development fails 7 of 13), battery 12 of 12.
+- [~] Not proved: in game; a dedicated server whose save directory is unset would now start fresh (asked of the maintainers).
