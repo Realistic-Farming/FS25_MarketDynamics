@@ -69,12 +69,136 @@ function MDMContractRequestEvent:readStream(streamId, connection)
     self:run(connection)
 end
 
+-- ---------------------------------------------------------------------------
+-- Server-side trust: who may act, and what a new contract may say.
+-- Both transports (this event and MDMNetworkSyncBridge.onAction) call authorize()
+-- for the user check; every path to a new contract (event, NetworkSync, host and
+-- single player) goes through execute(), which calls cleanCreateParams().
+-- ---------------------------------------------------------------------------
+
+MDMContractRequestEvent.MAX_QUANTITY_L   = 100000000   -- the Market screen's own limit (MDMCustomInputDialog)
+MDMContractRequestEvent.MAX_DELIVERY_DAYS = 3650       -- the Market screen's own limit (MDMCustomInputDialog)
+MDMContractRequestEvent.MAX_WIRE_SECONDS = 2147483647  -- deadlines travel as Int32 seconds
+
+local function isFiniteNumber(v)
+    return type(v) == "number" and v == v and v ~= math.huge and v ~= -math.huge
+end
+
+-- True for a server admin (master user). getIsMasterUser is what the other suite mods
+-- use; the fields stay as the fallback for a user object without the method.
+function MDMContractRequestEvent.isAdminUser(user)
+    if user == nil then return false end
+    if type(user.getIsMasterUser) == "function" then
+        return user:getIsMasterUser() == true
+    end
+    return user.isMasterUser == true or user.isAdmin == true
+end
+
+-- Who may do this action. userId nil is the local host (implicitly authorized, as before).
+-- Returns true or false, plus a reason text for the log when false.
+function MDMContractRequestEvent.authorize(userId, action, params)
+    if userId == nil then return true end
+    params = params or {}
+
+    local farm = g_farmManager ~= nil and g_farmManager:getFarmByUserId(userId) or nil
+    local userManager = g_currentMission ~= nil and g_currentMission.userManager or nil
+    local user = userManager ~= nil and userManager:getUserByUserId(userId) or nil
+    local isAdmin = MDMContractRequestEvent.isAdminUser(user)
+
+    if action == MDMContractRequestEvent.ACTION_CREATE then
+        -- A player creates contracts for his own farm only. Being the manager of one
+        -- farm gives no right on another, so the farm role does not widen this.
+        if isAdmin then return true end
+        if farm == nil or params.farmId ~= farm.farmId then
+            return false, "CREATE for farmId=" .. tostring(params.farmId)
+        end
+        return true
+    elseif action == MDMContractRequestEvent.ACTION_PLAYER_FORFEIT then
+        -- Forfeiting is an owner action: a member of the contract's farm, or an admin.
+        if isAdmin then return true end
+        local fm = g_MarketDynamics and g_MarketDynamics.futuresMarket
+        local contract = fm and fm.contracts and fm.contracts[params.contractId]
+        if contract ~= nil and farm ~= nil and contract.farmId == farm.farmId then return true end
+        return false, "forfeit of contract " .. tostring(params.contractId)
+    end
+
+    -- ADMIN_COMPLETE / ADMIN_CANCEL / ADMIN_DELETE are admin interventions and must NOT
+    -- be reachable through farm ownership (an owner would be paid the full locked price
+    -- for goods never delivered, or escape the forfeit penalty).
+    if isAdmin then return true end
+    return false, "admin action " .. tostring(action)
+end
+
+-- The server decides the terms of a new contract. Returns a clean params table, or nil
+-- and a reason. The locked price is the server's own quote; the name is the engine's
+-- internal name for the index; quantity and deadline stay inside the Market screen's limits.
+function MDMContractRequestEvent.cleanCreateParams(params)
+    if type(params) ~= "table" then return nil, "no params" end
+    local mdm = g_MarketDynamics
+    local engine = mdm ~= nil and mdm.marketEngine or nil
+    if engine == nil then return nil, "no market engine" end
+
+    local farmId = params.farmId
+    if not isFiniteNumber(farmId) or farmId <= 0 or farmId ~= math.floor(farmId) then
+        return nil, "bad farmId " .. tostring(farmId)
+    end
+    if g_farmManager ~= nil and g_farmManager.getFarmById ~= nil and g_farmManager:getFarmById(farmId) == nil then
+        return nil, "unknown farmId " .. tostring(farmId)
+    end
+
+    local ft = params.fillTypeIndex
+    if not isFiniteNumber(ft) or ft ~= math.floor(ft) then return nil, "bad fillTypeIndex " .. tostring(ft) end
+    local ftName = g_fillTypeManager ~= nil and g_fillTypeManager:getFillTypeNameByIndex(ft) or nil
+    if type(ftName) ~= "string" or ftName == "" then return nil, "unknown fillTypeIndex " .. tostring(ft) end
+
+    local price = engine:getPrice(ft)
+    if not isFiniteNumber(price) or price <= 0 then return nil, "no quote for fillTypeIndex " .. tostring(ft) end
+
+    local qty = params.quantity
+    if not isFiniteNumber(qty) or qty <= 0 or qty > MDMContractRequestEvent.MAX_QUANTITY_L then
+        return nil, "bad quantity " .. tostring(qty)
+    end
+
+    local isRealDays = params.isRealDays == true
+    local now = MDMUtil.getGameTime()
+    local due = params.deliveryTimeMs
+    local scale = 1
+    if isRealDays then
+        local ts = g_currentMission ~= nil and g_currentMission.timeScale or 1
+        if isFiniteNumber(ts) and ts > 1 then scale = ts end
+    end
+    local maxDue = now + MDMContractRequestEvent.MAX_DELIVERY_DAYS * 86400000.0 * scale
+    if not isFiniteNumber(due) or due <= now or due > maxDue
+        or due / 1000 > MDMContractRequestEvent.MAX_WIRE_SECONDS then
+        return nil, "bad deadline " .. tostring(due)
+    end
+
+    local createdScale = params.createdTimeScale
+    if not isFiniteNumber(createdScale) or createdScale <= 0 then createdScale = 1 end
+
+    return {
+        farmId           = farmId,
+        fillTypeIndex    = ft,
+        fillTypeName     = ftName,
+        quantity         = qty,
+        lockedPrice      = price,
+        deliveryTimeMs   = due,
+        isRealDays       = isRealDays,
+        createdTimeScale = createdScale,
+    }
+end
+
 function MDMContractRequestEvent.execute(action, params)
     if not g_MarketDynamics or not g_MarketDynamics.futuresMarket then return end
     local fm = g_MarketDynamics.futuresMarket
 
     if action == MDMContractRequestEvent.ACTION_CREATE then
-        fm:createContract(params)
+        local clean, reason = MDMContractRequestEvent.cleanCreateParams(params)
+        if clean == nil then
+            MDMLog.warn("MDMContractRequestEvent: refused CREATE: " .. tostring(reason))
+            return
+        end
+        fm:createContract(clean)
     elseif action == MDMContractRequestEvent.ACTION_ADMIN_COMPLETE then
         fm:adminComplete(params.contractId)
     elseif action == MDMContractRequestEvent.ACTION_ADMIN_CANCEL then
@@ -91,46 +215,16 @@ function MDMContractRequestEvent:run(connection)
 
     local ok, err = pcall(function()
         local userId = g_currentMission.userManager:getUserIdByConnection(connection)
-        local farm = userId ~= nil and g_farmManager:getFarmByUserId(userId) or nil
-        local isFarmManager = farm ~= nil and farm:isUserFarmManager(userId)
-        local user = userId ~= nil and g_currentMission.userManager:getUserByUserId(userId) or nil
-        local isAdmin = user ~= nil and (user.isMasterUser == true or user.isAdmin == true)
-
-        if self.action == MDMContractRequestEvent.ACTION_CREATE then
-            -- Security: Non-farm-managers can only create contracts for their own farm
-            if not isAdmin and not isFarmManager then
-                if farm == nil or self.params.farmId ~= farm.farmId then
-                    MDMLog.warn("MDMContractRequestEvent: unauthorized CREATE from userId=" .. tostring(userId)
-                        .. " farmId=" .. tostring(self.params.farmId))
-                    return
-                end
-            end
-        else
-            -- Security: action on an existing contract.
-            local fm = g_MarketDynamics and g_MarketDynamics.futuresMarket
-            local contract = fm and fm.contracts and fm.contracts[self.params.contractId]
-            local isOwner = contract ~= nil and farm ~= nil and contract.farmId == farm.farmId
-
-            if self.action == MDMContractRequestEvent.ACTION_PLAYER_FORFEIT then
-                -- Forfeiting your own contract (with its penalty) is a legitimate owner
-                -- action, so allow the owner or a manager of that farm, or an admin.
-                if not isAdmin and not isFarmManager and not isOwner then
-                    MDMLog.warn("MDMContractRequestEvent: unauthorized forfeit from userId=" .. tostring(userId))
-                    return
-                end
-            else
-                -- ADMIN_COMPLETE / ADMIN_CANCEL / ADMIN_DELETE are admin interventions and
-                -- must NOT be reachable through farm ownership. A contract owner force-
-                -- completing their own contract would be paid the full locked price for
-                -- goods never delivered, and admin-cancel would escape the forfeit penalty.
-                -- Require a server admin, matching the dialog's own isAdmin gate
-                -- (MDMContractAdminDialog:onCompleteClick / onCancelContractClick).
-                if not isAdmin then
-                    MDMLog.warn("MDMContractRequestEvent: unauthorized admin action " .. tostring(self.action)
-                        .. " from userId=" .. tostring(userId))
-                    return
-                end
-            end
+        if userId == nil then
+            -- A connection with no user is not the host (the host never sends this event over a
+            -- connection): refuse, as the code did before the shared check.
+            MDMLog.warn("MDMContractRequestEvent: refused action " .. tostring(self.action) .. " from a connection with no user")
+            return
+        end
+        local allowed, why = MDMContractRequestEvent.authorize(userId, self.action, self.params)
+        if not allowed then
+            MDMLog.warn("MDMContractRequestEvent: unauthorized " .. tostring(why) .. " from userId=" .. tostring(userId))
+            return
         end
 
         MDMContractRequestEvent.execute(self.action, self.params)
