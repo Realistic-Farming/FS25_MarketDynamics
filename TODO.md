@@ -99,3 +99,10 @@
 - [ ] Known gap: a member of a farm who is not its manager can still create a very large contract for his own farm and forfeit it at once (the penalty is paid by his own farm). Whether create and forfeit should need the farm manager role is a question for the maintainers.
 - [ ] Known gap: a refused request is logged on the server only, the screen is not told.
 - [ ] Which product name a contract keeps (internal name, titles by index at display) is the fill type name fix (separate PR); this one only bounds the text.
+
+## 2026-12-12: contract clock (MD-N1)
+
+- [x] See ROADMAP.md of the same date. Stacked on the contract request trust PR: its deadline check moves to the same clock (never two clocks in one check).
+- [~] Owed: a multiplayer check of the clients' "days left" (probe `currentMonotonicDay` on a client after a days-per-month change); a single player run with a real days-per-month change across a season start.
+- [ ] Known gap: `BCIntegration.getDeliveryMs` reads `env.daysPerSeason`, which looks like the wrong field (`daysPerPeriod` is the verified one); not changed here.
+- [ ] Known gap: world event deadlines still use the legacy day count (`WorldEventSystem`), as do the incumbent's own timers.

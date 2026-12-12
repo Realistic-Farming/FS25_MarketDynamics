@@ -28,7 +28,9 @@ local DAY = 86400000.0   -- float: the test runner's Lua has 32-bit integers
 local NOW = 40 * DAY + 3600000.0
 local WHEAT = 11
 local QUOTE = 0.31
-MDMUtil = { getGameTime = function() return NOW end, getMonotonicTime = function() return NOW end }
+-- The legacy day count reads 6 days behind the monotonic clock here (a re-mapped save), so a check on
+-- the wrong clock fails.
+MDMUtil = { getGameTime = function() return NOW - 6 * DAY end, getMonotonicTime = function() return NOW end }
 UPIntegration = { onContractCreated = function() end }
 MDMContractSyncEvent = { SYNC_UPDATE = 1, sendToClients = function() end }
 local warns = {}

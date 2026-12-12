@@ -53,6 +53,15 @@ setDay(10, 17, 3600000)                          -- an hour later
 fm:onCropDelivered(2, 7, 500, 2)
 T.eq("A2 a contract made after the change takes sales", fm.contracts[idA2].delivered, 500)
 
+-- a raise: the legacy count jumps up (7 -> 19), the monotonic day does not
+fm = FuturesMarket.new()
+setDay(19, 8)
+local idA3 = fm:createContract(params())
+setDay(19, 8, 3600000)
+fm:onCropDelivered(1, 7, 700, 2)
+T.eq("A3 a contract made right after a raise takes a sale an hour later", fm.contracts[idA3].delivered, 700)
+T.eq("A3b and its start is the monotonic time it was made", fm.contracts[idA3].deliveryStartTime, 7 * DAY)
+
 -- ── B. deadlines do not move with the re-mapping ───────────
 fm = FuturesMarket.new()
 setDay(7, 7)                                     -- 1 day per month, day 7
@@ -187,6 +196,7 @@ do
     MarketSerializer:load(c2)
     T.eq("D6 a second load of the converted save does not convert again", firstContract(f2).deliveryTime, before)
     T.eq("D6b nor the start", firstContract(f2).deliveryStartTime, k.deliveryStartTime)
+    T.eq("D6c the guard is the save time on the new clock", c2.lastSavedContractTime, MDMUtil.getMonotonicTime())
     -- a deadline already long past on the new clock stays a real deadline and expires at once
     local past = { ["marketDynamics#version"] = "2", ["marketDynamics#lastGameTime"] = tostring(16 * DAY),
         ["marketDynamics.futures.contract(0)#id"] = 4, ["marketDynamics.futures.contract(0)#farmId"] = 1,
@@ -222,6 +232,7 @@ do
     MarketSerializer:applyTable(c3, oldT)
     local offset = MDMUtil.getGameTime() - MDMUtil.getMonotonicTime()
     T.eq("E3 an unmarked table is converted once by the clock offset", f3.contracts[2].deliveryTime, 20 * DAY - offset)
+    T.eq("E3b and its start", f3.contracts[2].deliveryStartTime, 15 * DAY - offset)
     T.ok("E4 and the guard is derived on the new clock", c3.lastSavedContractTime ~= nil)
     local t3 = MarketSerializer:toTable(c3)
     local c4, f4 = fresh()

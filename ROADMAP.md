@@ -89,3 +89,11 @@
 - [x] One check (`MDMContractRequestEvent.authorize`) serves the own event and the NetworkSync handler; the parameter cleaning is in `execute`, so the host and single player path gets it too. A connection with no user is refused. The BetterContracts entry (`BCIntegration.onBCContractCreated`, called by another mod's code, not by a player request) is not changed.
 - [x] Bar `MD-T1-contract_request_trust_spec_test.lua` through the own event and the NetworkSync handler; battery `tools/test/mutate_md_t1_contract_trust.py`.
 - [~] Not proved: a multiplayer session with two machines (see the pull request for the in-game test).
+
+## 2026-12-12: contracts and the update guard follow game time forward only
+
+- [x] A contract's start and deadline, the delivery match, the MD-16 sale frame, the BetterContracts deadline, the server's deadline check and the "days left" displays now read the monotonic clock (`MDMUtil.getMonotonicTime`). They read the legacy day count before, which the engine re-maps when days per month change: after a 3 to 1 change a sale no longer counted toward a contract made before it, and a raise could default a contract at once.
+- [x] The "wait after load" guard compares the monotonic clock with the save time on that clock (`marketDynamics#contractClockTime`, both save versions) and is cleared at the first pass. Before, `update` returned on every frame while the legacy day count was below the saved one, up to several game months.
+- [x] Old saves: a save without `marketDynamics#contractClock="mono"` (and a ledger table without `contractClock`) is converted once at load by the clock offset, so each contract keeps the time it had left; the next save writes the marker, so it is never converted twice.
+- [x] Bar `MD-N1-contract_clock_spec_test.lua` (from `createContract`, `onCropDelivered`, `checkExpiry`, `MarketDynamics:update`, `MarketSerializer` save, load, `toTable` and `applyTable`) and two rows in the MD-16 wiring bar; battery `tools/test/mutate_md_n1_contract_clock.py`.
+- [~] Not proved: the screens' "days left" on a multiplayer client (needs the client's `currentMonotonicDay`), and a real days-per-month change in game.
