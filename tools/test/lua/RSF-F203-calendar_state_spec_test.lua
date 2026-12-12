@@ -2,7 +2,7 @@
 -- RSF-F203 source witnesses and reference contracts. These models do not execute
 -- a repaired serializer, clock adapter, event callback or network transport.
 MDMLog = { info=function() end, warn=function() end, error=function() end }
-MDMUtil = { getGameTime=function() return 100000 end, getMonotonicTime=function() return 100000 end }
+MDMUtil = { getGameTime=function() return 100000 end, getMonotonicTime=function() return 100000 end, getDaysPerMonth=function() return 1 end }
 local sourceMarketSyncEvent = MDMMarketSyncEvent
 
 -- A: actual supplied production interfaces expose the split and local recomposition.

@@ -6,7 +6,7 @@
 --   factor = 1.25 + intensity * 0.25
 --
 -- Affected crops: CANOLA, SUNFLOWER, SUGARBEET
--- Duration: 30-60 in-game minutes | Cooldown: 120 in-game minutes | p = 0.03
+-- Duration: 6-14 game months | Cooldown: 12 game months | about 0.05 a year
 --
 -- Author: tison (dev-1)
 
@@ -59,12 +59,12 @@ table.insert(MDM_pendingRegistrations, {
     id             = EVENT_ID,
     nameKey        = "mdm_event_biofuel_initiative",
     name           = "Biofuel Initiative",
-    probability    = 0.03,
+    ratePerYear    = 0.05,    -- expected starts per game year
     minIntensity   = 0.5,
     maxIntensity   = 1.0,
-    cooldownMs     = 120 * 60 * 1000,   -- 2 hours
-    minDurationMs  = 30 * 60 * 1000,   -- 30-60 minutes
-    maxDurationMs  = 60 * 60 * 1000,
+    cooldownMonths = 12,
+    minDurationMonths = 6,   -- game months, any days-per-month setting
+    maxDurationMonths = 14,
     onFire         = onFire,
     onExpire       = onExpire,
 })

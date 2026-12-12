@@ -122,6 +122,7 @@ function MarketSerializer:save(coordinator)
         xmlFile:setFloat (base .. "#delivered",         contract.delivered or 0)
         xmlFile:setFloat (base .. "#valueReceived",     contract.valueReceived or 0)
         xmlFile:setString(base .. "#status",            contract.status or "active")
+        xmlFile:setBool  (base .. "#bcManaged",         contract.bcManaged == true)
         xmlFile:setBool  (base .. "#isRealDays",        contract.isRealDays or false)
         xmlFile:setFloat (base .. "#createdTimeScale",  contract.createdTimeScale or 1)
         if contract.upDealId then
@@ -489,7 +490,12 @@ function MarketSerializer:load(coordinator)
         if eventsEnabled ~= nil then s.eventsEnabled = eventsEnabled end
 
         local eventFrequency = xmlFile:getFloat("marketDynamics.settings#eventFrequency")
-        if eventFrequency and eventFrequency > 0 then s.eventFrequency = eventFrequency end
+        if eventFrequency and eventFrequency > 0 then
+            -- The F5 panel once offered Rare as 0.15 while every other place says 0.4.
+            -- A save that holds 0.15 (as a 32-bit float) was a player picking "Rare".
+            if math.abs(eventFrequency - 0.15) < 0.01 then eventFrequency = 0.4 end
+            s.eventFrequency = eventFrequency
+        end
 
         local futuresPenalty = xmlFile:getFloat("marketDynamics.settings#futuresPenalty")
         if futuresPenalty and futuresPenalty > 0 then s.futuresPenalty = futuresPenalty end
@@ -853,7 +859,6 @@ function MarketSerializer:projectIncumbentRestore(coordinator)
                 event.cooldownUntilMonotonicMs = nil
             end
         end
-        we.timer = 0
     end
 
     local engine = coordinator.marketEngine

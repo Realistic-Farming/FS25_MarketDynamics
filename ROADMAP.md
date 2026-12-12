@@ -81,3 +81,23 @@
 
 - [x] The captured-origin organic premium now pays at a station sale: a load StockGuard captured with SoilFertilizer's harvestOrganicOriginV1 on it earns up to 20% for its proved organic share, and a known suitable SG-3 grade A or B adds 15% or 5% beside it. Contract litres keep their baseline. A load with no proved facts pays exactly what it paid before.
 - Not here: the load-value preview and its Esc surface (Wizard craft), production-point and Dairy paths, and SG-4. The in-game check is the TESTING.md row for this PR.
+
+## 2026-12-10: world events run on the game calendar (proposal #178, MD-A1)
+
+- [x] Each event kind has a rate per game year and a duration and cooldown in game months (about 0.7 starts a year in all, 4 to 14 months each) instead of about 1,090 starts a game year lasting minutes. One draw per game day crossed, on both economic models; nothing starts on raw `dt`. A days-per-month change in the middle of an event scales its remaining life and cooldown.
+- [x] Tests: `MD-A1-events_on_game_calendar_spec_test.lua` (88 rows; 36 fail on development before the file stops at the first row that needs the new code); battery `mutate_md_a1_events_calendar.cjs`.
+- [~] Not proved: in game, multiplayer, FarmTablet's minute display of a months-long event, UsedPlus reading of the duration.
+- Draft until the decisions on the proposal are made.
+
+## 2026-12-11: a reload keeps a contract the base game pays
+
+- [x] A futures contract that the base game's mission system pays stays marked that way after a save and reload from Market Dynamics' own file, so Market Dynamics does not pay or fine it a second time.
+- [x] Tests: `MD-bcmanaged-own_xml_spec_test.lua` (development fails 4), battery 13 of 13.
+- [~] Not proved: in game.
+
+## 2026-12-12: "Rare" event frequency is 0.4 in the F5 panel too (MD-E8)
+
+- [x] The F5 panel's Rare option was 0.15 while the tooltip, the event settings dialog and the Esc card say 0.4. It is now 0.4. A save that holds 0.15 loads as Rare (0.4). The panel matches an option within a small tolerance, so a reloaded futures penalty of 15% no longer shows as 8%.
+- [x] Tests: `MD-E8-rare_frequency_spec_test.lua` (25 rows; 7 fail before the change); battery `mutate_md_e8_rare_frequency.cjs`, 14 of 14 killed.
+- [~] Not proved: in game. Open for the maintainers: Rare at 0.4 or at 0.5 (proposal #178, decision 3).
+- Draft: stacked on #179 and #180.
