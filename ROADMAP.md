@@ -88,3 +88,9 @@
 - [x] Tests: `MD-A1-events_on_game_calendar_spec_test.lua` (88 rows; 36 fail on development before the file stops at the first row that needs the new code); battery `mutate_md_a1_events_calendar.cjs`.
 - [~] Not proved: in game, multiplayer, FarmTablet's minute display of a months-long event, UsedPlus reading of the duration.
 - Draft until the decisions on the proposal are made.
+
+## 2026-12-12: mdmEvent and mdmExpire run only on the server
+
+- [x] On a multiplayer client the two console commands now refuse with one line. Before, they changed only that client's own event list and the server never heard of it.
+- [x] Tests: `MD-E9-console_server_gate_spec_test.lua` (development fails 7 of 14), battery 12 of 12.
+- [~] Not proved: in game, multiplayer.

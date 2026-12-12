@@ -16,6 +16,7 @@ removeConsoleCommand = function() end
 local fired, expired, synced = {}, {}, 0
 local function setup(isServer)
     out, fired, expired, synced = {}, {}, {}, 0
+    g_server = isServer and {} or nil
     g_currentMission = { getIsServer = function() return isServer end, isClient = true }  -- .isServer left unset on purpose: unreliable on a headless server
     g_MarketDynamics = {
         isActive = true,
