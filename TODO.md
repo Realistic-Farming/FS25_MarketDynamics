@@ -98,3 +98,8 @@
 - [x] Bar `MD-N2-contract_fill_type_name_spec_test.lua`, battery `tools/test/mutate_md_n2.py`, 16 of 16. `prelude.lua` gains `Utils`, `Mission00` and `FSBaseMission` stubs so a screen file can load.
 - [~] In game (owed): a German-language single-player game, make a contract, save, reload, sell.
 - [ ] Not changed: price rows (already keyed by the registry's name), BetterContracts' own contract names.
+## 2026-12-11: bcManaged kept in the own XML (persistence audit D11)
+
+- [x] `MarketSerializer:save` writes `#bcManaged` for each contract (the loader and the ledger block already carried it). Bar `MD-bcmanaged-own_xml_spec_test.lua` (development fails 4); battery `tools/test/mutate_md_bcmanaged.py`, 13 of 13.
+- [ ] Not changed here: the legacy event config migration ordering and the career-save hook question from the same audit row.
+- [~] In game (not run).
