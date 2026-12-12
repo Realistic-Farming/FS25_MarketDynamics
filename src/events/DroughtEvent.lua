@@ -4,14 +4,14 @@
 -- Intensity 0-1 maps to a +10%..+35% price boost on affected crops:
 --   factor = 1.10 + intensity * 0.25   (1.10x at min, 1.35x at max)
 --
--- Affected crops: wheat, barley, canola, corn, sunflower
+-- Affected crops: wheat, barley, canola, maize, sunflower
 -- Duration: 6-14 game months | Cooldown: 12 game months | about 0.08 a year
 --
 -- Author: tison (dev-1)
 
 local EVENT_ID = "drought"
 
-local AFFECTED_CROPS = { "wheat", "barley", "canola", "corn", "dryCorn", "sunflower" }
+local AFFECTED_CROPS = { "wheat", "barley", "canola", "maize", "dryCorn", "sunflower" }
 
 local function onFire(intensity)
     if not g_MarketDynamics then return end

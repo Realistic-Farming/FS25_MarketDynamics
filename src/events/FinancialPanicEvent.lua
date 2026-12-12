@@ -9,7 +9,7 @@
 -- Intensity 0-1 maps to:
 --   factor = 0.80 - intensity * 0.15   (-20%..-35% across the board)
 --
--- Affected crops: ALL (wheat, barley, canola, corn, dryCorn, sunflower,
+-- Affected crops: ALL (wheat, barley, canola, maize, dryCorn, sunflower,
 --                      soybean, oat, potato, sugarbeet, silage)
 --
 -- Duration: 4-8 game months | Cooldown: 12 game months | about 0.05 a year
@@ -22,7 +22,7 @@
 local EVENT_ID = "financial_panic"
 
 local ALL_CROPS = {
-    "WHEAT", "BARLEY", "CANOLA", "CORN", "DRYCORN",
+    "WHEAT", "BARLEY", "CANOLA", "MAIZE", "DRYCORN",
     "SUNFLOWER", "SOYBEAN", "OAT", "POTATO", "SUGARBEET", "SILAGE",
 }
 

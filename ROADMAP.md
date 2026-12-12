@@ -88,3 +88,10 @@
 - [x] Tests: `MD-A1-events_on_game_calendar_spec_test.lua` (88 rows; 36 fail on development before the file stops at the first row that needs the new code); battery `mutate_md_a1_events_calendar.cjs`.
 - [~] Not proved: in game, multiplayer, FarmTablet's minute display of a months-long event, UsedPlus reading of the duration.
 - Draft until the decisions on the proposal are made.
+
+## 2026-12-12: world events name maize MAIZE, not corn (MD-A3)
+
+- [x] Drought, Bumper Harvest, Trade Disruption and Financial Panic now move the maize price: their crop lists named `corn` and `CORN`, which are not FS25 fill types, so maize was skipped. A custom crop that an event's built-in list already holds is no longer applied a second time.
+- [x] Tests: `MD-A3-maize_names_spec_test.lua` (27 rows; 4 fail before the change); battery `mutate_md_a3_maize.cjs`, 15 of 15 killed.
+- [~] Not proved: in game. Open for the maintainers: should Biofuel Initiative also move maize.
+- Draft: stacked on the calendar events change (#179).

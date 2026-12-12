@@ -4,14 +4,14 @@
 -- Intensity 0-1 maps to a -8%..-25% price reduction on affected crops:
 --   factor = 0.92 - intensity * 0.17   (0.92x at min, 0.75x at max)
 --
--- Affected crops: wheat, barley, corn, oat, sorghum
+-- Affected crops: wheat, barley, maize, oat, sorghum
 -- Duration: 4-8 game months | Cooldown: 12 game months | about 0.2 a year
 --
 -- Author: tison (dev-1)
 
 local EVENT_ID = "bumper_harvest"
 
-local AFFECTED_CROPS = { "wheat", "barley", "corn", "dryCorn", "oat", "sorghum" }
+local AFFECTED_CROPS = { "wheat", "barley", "maize", "dryCorn", "oat", "sorghum" }
 
 local function onFire(intensity)
     if not g_MarketDynamics then return end

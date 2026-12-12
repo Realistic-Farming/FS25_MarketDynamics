@@ -12,7 +12,7 @@
 
 local EVENT_ID = "trade_disruption"
 
-local ALL_CROPS = { "wheat", "barley", "canola", "corn", "dryCorn", "sunflower", "soybean", "oat" }
+local ALL_CROPS = { "wheat", "barley", "canola", "maize", "dryCorn", "sunflower", "soybean", "oat" }
 
 -- Tracks which cropNames were affected by the most recent firing.
 -- Populated in onFire, consumed in onExpire.
@@ -47,7 +47,7 @@ local function onFire(intensity)
     for _, extraName in ipairs(MDMEventConfig.getExtraFillTypes(EVENT_ID)) do
         if math.random() < 0.5 then
             local fillType = g_fillTypeManager:getFillTypeByName(extraName:upper())
-            if fillType then
+            if fillType and not MDMEventConfig.hasBuiltInModifier(EVENT_ID, fillType.index) then
                 g_MarketDynamics.marketEngine:addModifier({
                     id            = EVENT_ID .. "_" .. extraName,
                     fillTypeIndex = fillType.index,
