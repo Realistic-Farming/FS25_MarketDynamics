@@ -94,3 +94,10 @@
 - [x] A futures contract that the base game's mission system pays stays marked that way after a save and reload from Market Dynamics' own file, so Market Dynamics does not pay or fine it a second time.
 - [x] Tests: `MD-bcmanaged-own_xml_spec_test.lua` (development fails 4), battery 13 of 13.
 - [~] Not proved: in game.
+
+## 2026-12-12: "Rare" event frequency is 0.4 in the F5 panel too (MD-E8)
+
+- [x] The F5 panel's Rare option was 0.15 while the tooltip, the event settings dialog and the Esc card say 0.4. It is now 0.4. A save that holds 0.15 loads as Rare (0.4). The panel matches an option within a small tolerance, so a reloaded futures penalty of 15% no longer shows as 8%.
+- [x] Tests: `MD-E8-rare_frequency_spec_test.lua` (25 rows; 7 fail before the change); battery `mutate_md_e8_rare_frequency.cjs`, 14 of 14 killed.
+- [~] Not proved: in game. Open for the maintainers: Rare at 0.4 or at 0.5 (proposal #178, decision 3).
+- Draft: stacked on #179 and #180.

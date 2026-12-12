@@ -102,3 +102,9 @@
 - [x] `MarketSerializer:save` writes `#bcManaged` for each contract (the loader and the ledger block already carried it). Bar `MD-bcmanaged-own_xml_spec_test.lua` (development fails 4); battery `tools/test/mutate_md_bcmanaged.py`, 13 of 13.
 - [ ] Not changed here: the legacy event config migration ordering and the career-save hook question from the same audit row.
 - [~] In game (not run).
+
+## 2026-12-12: "Rare" event frequency is 0.4 in the F5 panel too (MD-E8)
+
+- [x] `SettingsUI.lua` Rare = 0.4, `findOptionIndex` with a 0.005 tolerance in the label and the arrows; `MarketSerializer:load` maps a saved 0.15 (within 0.01) to 0.4.
+- [~] Owed: in-game check.
+- [ ] The Esc card is a file-local function and is not driven by a test (its thresholds were already 0.4 / 1.0 / 2.0).

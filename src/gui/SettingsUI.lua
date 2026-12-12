@@ -89,7 +89,7 @@ local C = {
 -- ── Multi-option definitions ───────────────────────────────
 local MULTI_OPTS = {
     eventFrequency = {
-        values = { 0.15, 1.0, 2.0 },
+        values = { 0.4, 1.0, 2.0 },     -- Rare is 0.4 everywhere (tooltip, event dialog, Esc card)
         labels = { "mdm_freq_rare", "mdm_freq_normal", "mdm_freq_frequent" },
         i18n   = true,
     },
@@ -98,6 +98,17 @@ local MULTI_OPTS = {
         labels = { "8%", "15%", "25%" },
     }
 }
+
+-- A saved float comes back as a 32-bit float (0.15 reads as 0.15000000596), so an
+-- option is matched within a small tolerance, never by equality.
+local OPTION_TOLERANCE = 0.005
+local function findOptionIndex(opt, value)
+    if type(value) ~= "number" then return 1 end
+    for i, v in ipairs(opt.values) do
+        if math.abs(v - value) <= OPTION_TOLERANCE then return i end
+    end
+    return 1
+end
 
 -- ── Setting definitions ────────────────────────────────────
 local SETTING_DEFS = {
@@ -512,10 +523,7 @@ function MDMSettingsPanel:drawMultiControl(rightX, y, sid, locked)
     if not opt then return end
 
     local curVal = self:getValue(sid)
-    local curIdx = 1
-    for i, v in ipairs(opt.values) do
-        if v == curVal then curIdx = i; break end
-    end
+    local curIdx = findOptionIndex(opt, curVal)
     local rawLabel = opt.labels[curIdx] or "?"
     local label    = (opt.i18n and tr(rawLabel, rawLabel)) or rawLabel
 
@@ -590,10 +598,7 @@ function MDMSettingsPanel:handleClick(id, data)
             local opt = MULTI_OPTS[data.id]
             if opt then
                 local curVal = self:getValue(data.id)
-                local curIdx = 1
-                for i, v in ipairs(opt.values) do
-                    if v == curVal then curIdx = i; break end
-                end
+                local curIdx = findOptionIndex(opt, curVal)
                 local nxtIdx = curIdx + (data.dir or 0)
                 if nxtIdx < 1 then nxtIdx = #opt.values end
                 if nxtIdx > #opt.values then nxtIdx = 1 end
