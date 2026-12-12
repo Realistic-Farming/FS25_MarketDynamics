@@ -61,7 +61,19 @@ local function cmdRelease(self)
     print(ReleaseGate.status(optIn))
 end
 
+-- World events belong to the machine that owns the market state (single player, host,
+-- dedicated server). A client that fired or expired one would change only its own table,
+-- and sendToClients does nothing there, so the server and the other players would not see it.
+local function isEventOwner(name)
+    if g_currentMission ~= nil and g_currentMission:getIsServer() then
+        return true
+    end
+    print("[MDM] " .. name .. ": only the server (single player, host or dedicated) can change events")
+    return false
+end
+
 local function cmdEvent(self, eventId)
+    if not isEventOwner("mdmEvent") then return end
     if not eventId or eventId == "" then
         print("[MDM] Usage: mdmEvent <eventId>")
         print("[MDM] Run 'mdmEvents' to see available IDs")
@@ -85,6 +97,7 @@ local function cmdEvent(self, eventId)
 end
 
 local function cmdExpire(self, eventId)
+    if not isEventOwner("mdmExpire") then return end
     if not eventId or eventId == "" then
         print("[MDM] Usage: mdmExpire <eventId>")
         return
