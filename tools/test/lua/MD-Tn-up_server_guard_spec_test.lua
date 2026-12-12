@@ -50,7 +50,11 @@ local function hooks()
     up.reregisterActiveContracts({ [2] = contract() })
 end
 
--- A. a multiplayer client (no g_server): no call into UsedPlus
+-- A. a multiplayer client (no g_server): no call into UsedPlus.
+-- The deal id of contract 1 is seeded on the server first, so the fulfilled and defaulted hooks
+-- reach their guard and not the "no deal id" early return.
+world(true)
+UPIntegration.onContractCreated(1, 1, { fillTypeName = "WHEAT", quantity = 1000, lockedPrice = 2 })
 world(false)
 hooks()
 T.eq("A1 a client calls nothing in UsedPlus", #calls, 0)
@@ -88,6 +92,18 @@ fm.contracts[1] = contract()
 fm:_defaultContract(1)
 T.eq("C4 the server defaults", fm.contracts[1].status, "defaulted")
 T.ok("C5 and charges a penalty", paid < 0)
+
+-- C6. a BC-managed settlement still reaches the clients (the client no longer settles it itself)
+for _, which in ipairs({ "_fulfillContract", "_defaultContract" }) do
+    world(true)
+    local syncs = 0
+    MDMContractSyncEvent.sendToClients = function() syncs = syncs + 1 end
+    fm = FuturesMarket.new()
+    fm.contracts[1] = contract(); fm.contracts[1].bcManaged = true
+    fm[which](fm, 1)
+    T.eq("C6 " .. which .. " of a BC-managed contract sends one sync", syncs, 1)
+    T.eq("C7 " .. which .. " of a BC-managed contract pays nothing", paid, 0)
+end
 
 -- D. UsedPlus not installed: nothing called, no error
 world(true)
