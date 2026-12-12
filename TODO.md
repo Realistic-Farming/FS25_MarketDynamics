@@ -90,3 +90,11 @@
 - [x] Bars: `MD-16-sale_phase_wiring_spec_test.lua` (from `addFillLevelFromTool`), the MD-16 spec's provider cases rebuilt on `fixtures/stockguard_handle_mirror.lua`; battery 12 of 12.
 - [ ] The preview (`_resolveSaleQuote`) stays BASELINE_ONLY until the PREVIEW read context and the Wizard load-value surface exist.
 - [~] In game (owed): the TESTING.md row for this PR; needs StockGuard #75 and SoilFertilizer #1150 for the origin to be known.
+
+## 2026-12-12: a contract keeps its product across save and load (#176)
+
+- [x] `FuturesMarket:createContract` replaces the caller's name with the registry's internal name; both contract screens send it too. `FuturesMarket.displayName` is the one place that turns a contract into text (title by index, stored name when the index is unresolved); the HUD, the market list, the PDA rows, the admin dialog, the settlement messages and the UsedPlus deal name use it.
+- [x] `MarketSerializer.resolveSavedContractFillType` repairs old saves in both restore paths (own XML and the ledger block): internal name, then title in the current language (with or without a "(hint)"), then the saved index when the saved text is not shaped like an internal name and the index is registered.
+- [x] Bar `MD-N2-contract_fill_type_name_spec_test.lua`, battery `tools/test/mutate_md_n2.py`, 16 of 16. `prelude.lua` gains `Utils`, `Mission00` and `FSBaseMission` stubs so a screen file can load.
+- [~] In game (owed): a German-language single-player game, make a contract, save, reload, sell.
+- [ ] Not changed: price rows (already keyed by the registry's name), BetterContracts' own contract names.
