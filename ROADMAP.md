@@ -87,3 +87,8 @@
 - [x] A futures contract now stores the engine's internal fill type name (`SUGARBEET`), not the text shown on the screen ("Sugar Beet", "Zuckerrübe"). Before, any product whose title was not its internal name loaded back with no product after a save, so no later sale counted toward it and it defaulted at its deadline. Every contract text now shows the product's title in the player's own language.
 - [x] Contracts saved by an older build with a title in the name field are repaired when the save loads: the title is matched in the current language, else the saved fill type index is used (with a warning in the log). A product that is no longer installed stays unresolved, as before.
 - [~] Not proved: a save and reload in a German-language game (needs an in-game run); the Esc PDA contract form and the HUD were changed by reading the code, not run.
+
+## 2026-12-12: a sale fills the oldest contract first, on both paths
+
+- [x] When a farm has two or more active contracts for the same product, a sale now always fills the oldest one first (the lowest contract number). Before, the order followed the table layout, so the older contract could default at its deadline while a newer one was full, and the Market Dynamics organic-premium path split the same sale a third way (contract 10 before contract 2).
+- Not here: filling the contract with the nearest deadline first; the written rule is oldest first, and a change is the maintainers' call.

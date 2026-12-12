@@ -181,6 +181,28 @@ function FuturesMarket:checkTimeScaleDrift()
     self._lastKnownTimeScale = ts
 end
 
+-- The ids of the active contracts that a delivery by `farmId` of `fillTypeIndex`
+-- at game time `now` may count toward, OLDEST FIRST. Ids grow by one per contract
+-- (createContract), so oldest is the lowest id; the sort is numeric, so contract 2
+-- comes before contract 10. `pairs` has no order, and a text sort puts 10 before 2.
+-- One rule for the tracker and for the MD-16 plan (Md16FuturesPlan.freeze).
+function FuturesMarket:getMatchingContractIds(farmId, fillTypeIndex, now)
+    local ids = {}
+    for id, contract in pairs(self.contracts) do
+        local timeMatch = (now or 0) >= (contract.deliveryStartTime or 0)
+        if contract.status == "active" and contract.farmId == farmId
+            and contract.fillTypeIndex == fillTypeIndex and timeMatch then
+            ids[#ids + 1] = id
+        end
+    end
+    table.sort(ids, function(a, b)
+        local na, nb = tonumber(a), tonumber(b)
+        if na ~= nil and nb ~= nil then return na < nb end
+        return tostring(a) < tostring(b)
+    end)
+    return ids
+end
+
 -- Called from the SellingStation delivery hook on every accepted crop sale.
 -- Routes liters to all active contracts matching this farm + fillType, oldest first.
 -- Excess liters (beyond what contracts need) are silently ignored — normal selling.
@@ -194,27 +216,22 @@ function FuturesMarket:onCropDelivered(farmId, fillTypeIndex, liters, pricePerLi
         tostring(farmId), tostring(fillTypeIndex), liters, pricePerLiter or 0, tostring(now)))
 
     local foundMatch = false
-    for id, contract in pairs(self.contracts) do
+    for _, id in ipairs(self:getMatchingContractIds(farmId, fillTypeIndex, now)) do
         if remaining <= 0 then break end
-        
-        local timeMatch = now >= (contract.deliveryStartTime or 0)
-        local farmMatch = contract.farmId == farmId
-        local typeMatch = contract.fillTypeIndex == fillTypeIndex
-        local statusMatch = contract.status == "active"
-        
-        if statusMatch and farmMatch and typeMatch and timeMatch then
+        local contract = self.contracts[id]
+        if contract ~= nil then
             foundMatch = true
             local needed   = contract.quantity - contract.delivered
             local applying = math.min(remaining, needed)
-            
+
             MDMLog.debug(string.format("  -> Matching contract #%d: applying %.1fL (needed %.1fL)",
                 id, applying, needed))
-                
+
             self:recordDelivery(id, applying, pricePerLiter)
             remaining = remaining - applying
         end
     end
-    
+
     if not foundMatch then
         MDMLog.debug("  -> No matching active contract found for this delivery.")
     end
