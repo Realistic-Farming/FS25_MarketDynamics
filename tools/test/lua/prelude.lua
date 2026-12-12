@@ -94,7 +94,7 @@ function streamReadUIntN(s, n)      return _sfPull(s, "uN", n) end
 
 -- ── MDM module globals (defaults; tests override as needed) ─
 MDMLog = { info = function() end, warn = function() end, debug = function() end, error = function() end }
-MDMUtil = { getGameTime = function() return 0 end }
+MDMUtil = { getGameTime = function() return 0 end, getMonotonicTime = function() return 0 end }
 MDM_pendingRegistrations = MDM_pendingRegistrations or {}
 g_server = nil
 g_fillTypeManager = nil

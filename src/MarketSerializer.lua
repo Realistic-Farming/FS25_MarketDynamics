@@ -123,10 +123,13 @@ function MarketSerializer:save(coordinator)
     -- Stored as string to prevent 32-bit float parsing truncation bugs in C++ engine.
     xmlFile:setString("marketDynamics#lastGameTime", tostring(MDMUtil.getGameTime()))
     -- Canonical monotonic time at save (v3, RSF-F203). Same string convention.
-    -- Written for v2 too: the update guard waits on it (MD-N1).
-    xmlFile:setString("marketDynamics#lastMonotonicTime", tostring(MDMUtil.getMonotonicTime()))
+    if calendar then
+        xmlFile:setString("marketDynamics#lastMonotonicTime", tostring(MDMUtil.getMonotonicTime()))
+    end
     -- Contract times are on the monotonic clock (MD-N1); a save without this is converted at load.
+    -- The save time on that clock is its own field: the update guard waits on it, on both versions.
     xmlFile:setString("marketDynamics#contractClock", CONTRACT_CLOCK_MARK)
+    xmlFile:setString("marketDynamics#contractClockTime", tostring(MDMUtil.getMonotonicTime()))
 
     -- ── Futures contracts ────────────────────────────────────────────────
     local contracts = coordinator.futuresMarket and coordinator.futuresMarket.contracts or {}
@@ -323,10 +326,14 @@ function MarketSerializer:load(coordinator)
         coordinator.lastSavedMonotonicTime = mtStr and tonumber(mtStr) or nil
     end
     local clockOffset = contractClockOffset(xmlFile:getString("marketDynamics#contractClock") == CONTRACT_CLOCK_MARK)
-    if coordinator and clockOffset ~= nil and coordinator.lastSavedMonotonicTime == nil
-        and coordinator.lastSavedGameTime ~= nil and coordinator.lastSavedGameTime > 0 then
-        -- An older save has no monotonic time: take the guard's time from the legacy one.
-        coordinator.lastSavedMonotonicTime = toContractClock(coordinator.lastSavedGameTime, clockOffset, true)
+    if coordinator then
+        local ccStr = xmlFile:getString("marketDynamics#contractClockTime")
+        if ccStr and tonumber(ccStr) then
+            coordinator.lastSavedContractTime = tonumber(ccStr)
+        elseif clockOffset ~= nil and coordinator.lastSavedGameTime ~= nil and coordinator.lastSavedGameTime > 0 then
+            -- An older save has no save time on this clock: take it from the legacy one.
+            coordinator.lastSavedContractTime = toContractClock(coordinator.lastSavedGameTime, clockOffset, true)
+        end
     end
 
     local legacyPriceRows, legacyContracts = 0, 0
@@ -621,8 +628,9 @@ function MarketSerializer:toTable(coordinator)
     local out = {
         version      = calendar and 3 or 2,
         lastGameTime = MDMUtil.getGameTime(),
-        lastMonotonicTime = MDMUtil.getMonotonicTime(),
+        lastMonotonicTime = calendar and MDMUtil.getMonotonicTime() or nil,
         contractClock = CONTRACT_CLOCK_MARK,
+        contractClockTime = MDMUtil.getMonotonicTime(),
     }
 
     -- Futures contracts (array; each carries its own id)
@@ -781,8 +789,11 @@ function MarketSerializer:applyTable(coordinator, data)
     -- v3 canonical monotonic time at save.
     if data.lastMonotonicTime then
         coordinator.lastSavedMonotonicTime = tonumber(data.lastMonotonicTime) or nil
+    end
+    if tonumber(data.contractClockTime) then
+        coordinator.lastSavedContractTime = tonumber(data.contractClockTime)
     elseif clockOffset ~= nil and tonumber(data.lastGameTime) and tonumber(data.lastGameTime) > 0 then
-        coordinator.lastSavedMonotonicTime = toContractClock(tonumber(data.lastGameTime), clockOffset, true)
+        coordinator.lastSavedContractTime = toContractClock(tonumber(data.lastGameTime), clockOffset, true)
     end
 
     -- Event cooldowns: overwrite by id (only for events still in the registry).
