@@ -79,17 +79,19 @@ end
 MDMContractRequestEvent.MAX_QUANTITY_L   = 100000000   -- the Market screen's own limit (MDMCustomInputDialog)
 MDMContractRequestEvent.MAX_DELIVERY_DAYS = 3650       -- the Market screen's own limit (MDMCustomInputDialog)
 MDMContractRequestEvent.MAX_WIRE_SECONDS = 2147483647  -- deadlines travel as Int32 seconds
+MDMContractRequestEvent.MAX_NAME_LENGTH  = 64          -- a product title is far shorter in every game language
 
 local function isFiniteNumber(v)
     return type(v) == "number" and v == v and v ~= math.huge and v ~= -math.huge
 end
 
 -- True for a server admin (master user). getIsMasterUser is what the other suite mods
--- use; the fields stay as the fallback for a user object without the method.
+-- use; the two fields the mod read before stay as a second way in, so nobody who passed
+-- before is refused now.
 function MDMContractRequestEvent.isAdminUser(user)
     if user == nil then return false end
-    if type(user.getIsMasterUser) == "function" then
-        return user:getIsMasterUser() == true
+    if type(user.getIsMasterUser) == "function" and user:getIsMasterUser() == true then
+        return true
     end
     return user.isMasterUser == true or user.isAdmin == true
 end
@@ -130,8 +132,8 @@ function MDMContractRequestEvent.authorize(userId, action, params)
 end
 
 -- The server decides the terms of a new contract. Returns a clean params table, or nil
--- and a reason. The locked price is the server's own quote; the name is the engine's
--- internal name for the index; quantity and deadline stay inside the Market screen's limits.
+-- and a reason. The locked price is the server's own quote, the product must be a registered
+-- fill type, and quantity and deadline stay inside the Market screen's limits.
 function MDMContractRequestEvent.cleanCreateParams(params)
     if type(params) ~= "table" then return nil, "no params" end
     local mdm = g_MarketDynamics
@@ -151,6 +153,12 @@ function MDMContractRequestEvent.cleanCreateParams(params)
     local ftName = g_fillTypeManager ~= nil and g_fillTypeManager:getFillTypeNameByIndex(ft) or nil
     if type(ftName) ~= "string" or ftName == "" then return nil, "unknown fillTypeIndex " .. tostring(ft) end
 
+    -- The name is text other players read, so it is bounded. The engine's internal name stands in
+    -- when the request has none. (Which name a contract keeps is decided where it is created.)
+    local name = params.fillTypeName
+    if type(name) ~= "string" or name == "" then name = ftName end
+    if #name > MDMContractRequestEvent.MAX_NAME_LENGTH then name = name:sub(1, MDMContractRequestEvent.MAX_NAME_LENGTH) end
+
     local price = engine:getPrice(ft)
     if not isFiniteNumber(price) or price <= 0 then return nil, "no quote for fillTypeIndex " .. tostring(ft) end
 
@@ -167,19 +175,24 @@ function MDMContractRequestEvent.cleanCreateParams(params)
         local ts = g_currentMission ~= nil and g_currentMission.timeScale or 1
         if isFiniteNumber(ts) and ts > 1 then scale = ts end
     end
-    local maxDue = now + MDMContractRequestEvent.MAX_DELIVERY_DAYS * 86400000.0 * scale
+    -- One day of slack: the client builds the deadline from its own clock, which can be a few
+    -- milliseconds ahead of the server's.
+    local maxDue = now + (MDMContractRequestEvent.MAX_DELIVERY_DAYS * scale + 1) * 86400000.0
     if not isFiniteNumber(due) or due <= now or due > maxDue
         or due / 1000 > MDMContractRequestEvent.MAX_WIRE_SECONDS then
         return nil, "bad deadline " .. tostring(due)
     end
 
-    local createdScale = params.createdTimeScale
-    if not isFiniteNumber(createdScale) or createdScale <= 0 then createdScale = 1 end
+    -- The time scale the deadline was checked against, not what the client says it was.
+    local createdScale = 1
+    if g_currentMission ~= nil and isFiniteNumber(g_currentMission.timeScale) and g_currentMission.timeScale > 0 then
+        createdScale = g_currentMission.timeScale
+    end
 
     return {
         farmId           = farmId,
         fillTypeIndex    = ft,
-        fillTypeName     = ftName,
+        fillTypeName     = name,
         quantity         = qty,
         lockedPrice      = price,
         deliveryTimeMs   = due,

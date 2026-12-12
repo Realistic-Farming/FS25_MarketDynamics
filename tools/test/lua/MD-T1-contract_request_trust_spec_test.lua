@@ -47,7 +47,7 @@ g_farmManager = {
     getFarmByUserId = function(_s, uid) return userFarm[uid] and farms[userFarm[uid]] or nil end,
     getFarmById = function(_s, id) return farms[id] end,
 }
-g_fillTypeManager = { getFillTypeNameByIndex = function(_s, idx) return ({ [WHEAT] = "WHEAT" })[idx] end }
+g_fillTypeManager = { getFillTypeNameByIndex = function(_s, idx) return ({ [WHEAT] = "WHEAT", [WHEAT + 0.5] = "WHEAT" })[idx] end }
 g_currentMission = {
     timeScale = 1,
     getIsServer = function() return false end,    -- a client machine sends; the "server" runs the handler below
@@ -145,8 +145,10 @@ for _, tname in ipairs({ "event", "networksync" }) do
     T.eq(t("4 a deadline in the past makes no contract"), count(), 0)
     reset(); send(2, E.ACTION_CREATE, good({ deliveryTimeMs = NOW + 24855 * DAY }))
     T.eq(t("4b a deadline past the wire limit makes no contract"), count(), 0)
-    reset(); send(2, E.ACTION_CREATE, good({ deliveryTimeMs = NOW + 3651 * DAY }))
-    T.eq(t("4c a deadline past 3650 days makes no contract"), count(), 0)
+    reset(); send(2, E.ACTION_CREATE, good({ deliveryTimeMs = NOW + 3652 * DAY }))
+    T.eq(t("4c a deadline past 3650 days (and one day of slack) makes no contract"), count(), 0)
+    reset(); send(2, E.ACTION_CREATE, good({ deliveryTimeMs = NOW + 3650 * DAY + 2 * 3600000 }))
+    T.eq(t("4c2 a client clock a little ahead of the server still reaches 3650 days"), count(), 1)
     reset(); send(2, E.ACTION_CREATE, good({ deliveryTimeMs = NOW + 3650 * DAY }))
     T.eq(t("4d 3650 days is allowed"), count(), 1)
     reset(); send(2, E.ACTION_CREATE, good({ deliveryTimeMs = NOW + 3650 * DAY * 4, isRealDays = true }))
@@ -172,9 +174,34 @@ for _, tname in ipairs({ "event", "networksync" }) do
     reset(); send(9, E.ACTION_CREATE, good({ farmId = 77 }))
     T.eq(t("5c an admin cannot create for a farm that does not exist"), count(), 0)
 
-    -- (6) the internal name, not the display title
-    reset(); send(2, E.ACTION_CREATE, good({ fillTypeName = "Weizen (grain)" }))
-    T.eq(t("6 the stored name is the internal name"), only() and only().fillTypeName, "WHEAT")
+    -- farm id, product and price shape
+    farms[0], farms[-1], farms[2.5] = farms[1], farms[1], farms[1]       -- so only the number check can refuse them
+    for _, f in ipairs({ 0, -1, 2.5, 0 / 0 }) do
+        reset(); send(9, E.ACTION_CREATE, good({ farmId = f }))
+        T.eq(t("5d farmId " .. tostring(f) .. " makes no contract"), count(), 0)
+    end
+    engine.prices[WHEAT + 0.5] = { base = QUOTE, current = QUOTE, history = {} }
+    reset(); send(2, E.ACTION_CREATE, good({ fillTypeIndex = WHEAT + 0.5 }))
+    T.eq(t("5e a fractional product index makes no contract"), count(), 0)
+    engine.prices[WHEAT].current = 0
+    reset(); send(2, E.ACTION_CREATE, good())
+    T.eq(t("5f a zero quote makes no contract"), count(), 0)
+    engine.prices[WHEAT].current = nil
+    reset(); send(2, E.ACTION_CREATE, good())
+    T.eq(t("5g no quote makes no contract"), count(), 0)
+    engine.prices[WHEAT].current = QUOTE
+    g_currentMission.timeScale = 5
+    reset(); send(2, E.ACTION_CREATE, good({ createdTimeScale = 1e30 }))
+    T.eq(t("5h the stored time scale is the server's"), only() and only().createdTimeScale, 5)
+    g_currentMission.timeScale = 1
+
+    -- (6) the name is text other players read: bounded, never nil
+    reset(); send(2, E.ACTION_CREATE, good({ fillTypeName = string.rep("x", 500) }))
+    T.eq(t("6 a 500 character name is cut to 64"), only() and #only().fillTypeName, 64)
+    reset(); send(2, E.ACTION_CREATE, good({ fillTypeName = "" }))
+    T.eq(t("6b an empty name becomes the engine's name"), only() and only().fillTypeName, "WHEAT")
+    reset(); send(2, E.ACTION_CREATE, good({ fillTypeName = "Weizen" }))
+    T.eq(t("6c a normal title is kept (which name a contract keeps is decided at creation)"), only() and only().fillTypeName, "Weizen")
 
     -- (5) forfeit
     reset(); send(2, E.ACTION_CREATE, good())
@@ -207,9 +234,27 @@ T.ok("event: a connection with no user cannot admin-cancel", futures.contracts[o
 reset(); transports.host(nil, E.ACTION_CREATE, good({ lockedPrice = QUOTE * 10, fillTypeName = "Weizen" }))
 T.eq("host: one contract", count(), 1)
 T.near("host: stored price is the quote (the Market screen's invariant)", only() and only().lockedPrice or -1, QUOTE, 1e-9)
-T.eq("host: stored name is the internal name", only() and only().fillTypeName, "WHEAT")
+T.eq("host: the title is kept, bounded", only() and only().fillTypeName, "Weizen")
 reset(); transports.host(nil, E.ACTION_CREATE, good({ quantity = -1 }))
 T.eq("host: a bad quantity is refused too", count(), 0)
+
+-- no market engine: no contract
+do
+    local saved = g_MarketDynamics.marketEngine
+    g_MarketDynamics.marketEngine = nil
+    reset(); local okHost = pcall(transports.host, nil, E.ACTION_CREATE, good())
+    T.ok("host: no market engine does not raise", okHost)
+    T.eq("host: no market engine makes no contract", count(), 0)
+    g_MarketDynamics.marketEngine = saved
+end
+-- forfeit without a contract id changes nothing and raises nothing
+reset(); transports.event(2, E.ACTION_PLAYER_FORFEIT, {})
+T.eq("event: a forfeit with no contract id is inert", count(), 0)
+
+-- an admin by field only (a user object without the method) and by method only
+T.eq("admin: the method alone", E.isAdminUser({ getIsMasterUser = function() return true end }), true)
+T.eq("admin: the isAdmin field with a method that says no", E.isAdminUser({ isAdmin = true, getIsMasterUser = function() return false end }), true)
+T.eq("admin: neither", E.isAdminUser({ getIsMasterUser = function() return false end }), false)
 
 -- the user check is one function
 T.eq("authorize: host (no user) is allowed", (E.authorize(nil, E.ACTION_CREATE, good({ farmId = 3 }))), true)
