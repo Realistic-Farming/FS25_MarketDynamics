@@ -91,6 +91,12 @@
 - [ ] The preview (`_resolveSaleQuote`) stays BASELINE_ONLY until the PREVIEW read context and the Wizard load-value surface exist.
 - [~] In game (owed): the TESTING.md row for this PR; needs StockGuard #75 and SoilFertilizer #1150 for the origin to be known.
 
+## 2026-12-11: bcManaged kept in the own XML (persistence audit D11)
+
+- [x] `MarketSerializer:save` writes `#bcManaged` for each contract (the loader and the ledger block already carried it). Bar `MD-bcmanaged-own_xml_spec_test.lua` (development fails 4); battery `tools/test/mutate_md_bcmanaged.py`, 13 of 13.
+- [ ] Not changed here: the legacy event config migration ordering and the career-save hook question from the same audit row.
+- [~] In game (not run).
+
 ## 2026-12-12: contract requests are checked on the server
 
 - [x] `MDMContractRequestEvent.authorize` (user check, both transports), `cleanCreateParams` (price, name, quantity, deadline), called from `execute`. `MDMNetworkSyncBridge.onAction` calls the same function instead of its own copy.
