@@ -122,6 +122,7 @@ function MarketSerializer:save(coordinator)
         xmlFile:setFloat (base .. "#delivered",         contract.delivered or 0)
         xmlFile:setFloat (base .. "#valueReceived",     contract.valueReceived or 0)
         xmlFile:setString(base .. "#status",            contract.status or "active")
+        xmlFile:setBool  (base .. "#bcManaged",         contract.bcManaged == true)
         xmlFile:setBool  (base .. "#isRealDays",        contract.isRealDays or false)
         xmlFile:setFloat (base .. "#createdTimeScale",  contract.createdTimeScale or 1)
         if contract.upDealId then

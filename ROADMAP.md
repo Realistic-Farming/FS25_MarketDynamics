@@ -87,3 +87,8 @@
 - [x] The new-contract summary (the contract dialog and the PDA card) always said "Default penalty: 15% on unfulfilled qty", whatever the "Default Penalty" setting (8%, 15% or 25%) was. A default of 8% or 25% was settled at that rate, so the hint was false. The hint now reads "Default Penalty: <setting>%" from the same setting the settlement reads. It uses the existing `mdm_default_penalty` text, so no translation file changed; `mdm_default_penalty_hint` has no reader now and stays in the files.
 - [x] Bar `MD-B6-penalty_hint_spec_test.lua` from the dialog's own `_updateSummary` and the PDA card's own `onNcQty`; battery `mutate_md_b6_penalty_hint.py`, 16 of 16.
 - [~] Not proved: the hint drawn in game. When the UsedPlus integration is present its credit modifier scales the charged rate (`BCIntegration.lua:189`), and the hint shows the setting, not the scaled rate.
+## 2026-12-11: a reload keeps a contract the base game pays
+
+- [x] A futures contract that the base game's mission system pays stays marked that way after a save and reload from Market Dynamics' own file, so Market Dynamics does not pay or fine it a second time.
+- [x] Tests: `MD-bcmanaged-own_xml_spec_test.lua` (development fails 4), battery 13 of 13.
+- [~] Not proved: in game.

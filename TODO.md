@@ -97,3 +97,8 @@
 - [x] Bar `MD-B6-penalty_hint_spec_test.lua`, 18 rows (development fails all 18: the old text differs even at 15%; the false rows are 8% and 25%); battery 16 of 16.
 - [~] In game (owed): set the penalty to 8%, open the new-contract dialog and the PDA card, read the hint. Multiplayer client after a settings change.
 - [ ] Not done: the rate after the UsedPlus credit modifier; `mdm_default_penalty_hint` is unused and left in all language files.
+## 2026-12-11: bcManaged kept in the own XML (persistence audit D11)
+
+- [x] `MarketSerializer:save` writes `#bcManaged` for each contract (the loader and the ledger block already carried it). Bar `MD-bcmanaged-own_xml_spec_test.lua` (development fails 4); battery `tools/test/mutate_md_bcmanaged.py`, 13 of 13.
+- [ ] Not changed here: the legacy event config migration ordering and the career-save hook question from the same audit row.
+- [~] In game (not run).
