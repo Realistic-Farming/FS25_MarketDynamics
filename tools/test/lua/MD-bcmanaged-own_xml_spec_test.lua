@@ -74,7 +74,6 @@ local paid = 0
 g_currentMission.addMoney = function(_, amount) paid = paid + amount end
 g_currentMission.addIngameNotification = function() end
 g_localPlayer = nil
-g_server = nil
 local fm = FuturesMarket.new()
 fm.contracts = b.futuresMarket.contracts
 fm:_fulfillContract(1)
