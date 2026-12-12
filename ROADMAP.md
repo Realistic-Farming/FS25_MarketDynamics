@@ -88,3 +88,10 @@
 - [x] Tests: `MD-A1-events_on_game_calendar_spec_test.lua` (88 rows; 36 fail on development before the file stops at the first row that needs the new code); battery `mutate_md_a1_events_calendar.cjs`.
 - [~] Not proved: in game, multiplayer, FarmTablet's minute display of a months-long event, UsedPlus reading of the duration.
 - Draft until the decisions on the proposal are made.
+
+## 2026-12-12: the calendar model unsubscribes with the right argument order (MD-T5)
+
+- [x] `MarketDynamics:delete` now removes the calendar model's HOUR_CHANGED and DAY_CHANGED subscriptions (the call had the callback and the target swapped, so nothing matched and a deleted coordinator kept receiving ticks). This is MAINTENANCE row 307.
+- [x] Tests: `MD-T5-calendar_unsubscribe_spec_test.lua` (14 rows; 5 fail before the change); battery `mutate_md_t5_calendar_unsubscribe.cjs`, 12 of 12 killed.
+- [~] Not proved: in game (a second save in one process).
+- Draft: stacked on the calendar events change (#179).

@@ -663,8 +663,9 @@ function MarketDynamics:delete()
         tg:unsubscribeTick("hour", "MDM-calendar")
         tg:unsubscribeTick("day",  "MDM-calendar")
     elseif self.calendarSource == "native" and g_messageCenter ~= nil then
-        g_messageCenter:unsubscribe(MessageType.HOUR_CHANGED, self._onNativeHourChanged, self)
-        g_messageCenter:unsubscribe(MessageType.DAY_CHANGED,  self._onNativeDayChanged,  self)
+        -- (messageType, callbackTarget, callback): the engine matches on the target.
+        g_messageCenter:unsubscribe(MessageType.HOUR_CHANGED, self, self._onNativeHourChanged)
+        g_messageCenter:unsubscribe(MessageType.DAY_CHANGED,  self, self._onNativeDayChanged)
     end
     -- The engine's order is (messageType, callbackTarget, callback), MessageCenter.lua:53.
     if self._incumbentDayLatched and g_messageCenter ~= nil then

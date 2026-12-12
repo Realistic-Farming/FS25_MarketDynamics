@@ -96,3 +96,8 @@
 - [x] `WorldEventSystem:stepDays(n)`, `_syncPeriodLength`, descriptor fields `ratePerYear`, `cooldownMonths`, `minDurationMonths`, `maxDurationMonths` (old fields still work); the ten event files carry the new values; `_advanceEventDays` replaces the 5 minute event phase; default model draws on `DAY_CHANGED`; event expiry reads the monotonic deadline on both models.
 - [~] Owed: in-game check; FarmTablet remaining-time display (other mod); decision 3 (Rare = 0.15), decision 6 (reload re-roll), maize names (MD-A3), stack bound (MD-A2), price tick (MD-A4).
 - [ ] Third-party events with the old fields keep minute durations until their authors move to the month fields.
+
+## 2026-12-12: calendar model unsubscribe order (MD-T5)
+
+- [x] `delete` calls `unsubscribe(messageType, self, callback)` for the native HOUR and DAY subscriptions, as the incumbent branch does.
+- [~] Owed: in-game check of a second save in one process.
