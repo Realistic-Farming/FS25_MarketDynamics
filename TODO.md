@@ -90,3 +90,19 @@
 - [x] Bars: `MD-16-sale_phase_wiring_spec_test.lua` (from `addFillLevelFromTool`), the MD-16 spec's provider cases rebuilt on `fixtures/stockguard_handle_mirror.lua`; battery 12 of 12.
 - [ ] The preview (`_resolveSaleQuote`) stays BASELINE_ONLY until the PREVIEW read context and the Wizard load-value surface exist.
 - [~] In game (owed): the TESTING.md row for this PR; needs StockGuard #75 and SoilFertilizer #1150 for the origin to be known.
+
+## 2026-12-12: contract requests are checked on the server
+
+- [x] `MDMContractRequestEvent.authorize` (user check, both transports), `cleanCreateParams` (price, name, quantity, deadline), called from `execute`. `MDMNetworkSyncBridge.onAction` calls the same function instead of its own copy.
+- [x] Bar and battery as in ROADMAP.md.
+- [~] Owed: a multiplayer check with two machines (a client who is not an admin creates a contract for his own farm and it shows the screen price).
+- [ ] Known gap: a member of a farm who is not its manager can still create a very large contract for his own farm and forfeit it at once (the penalty is paid by his own farm). Whether create and forfeit should need the farm manager role is a question for the maintainers.
+- [ ] Known gap: a refused request is logged on the server only, the screen is not told.
+- [ ] Which product name a contract keeps (internal name, titles by index at display) is the fill type name fix (separate PR); this one only bounds the text.
+
+## 2026-12-12: contract clock (MD-N1)
+
+- [x] See ROADMAP.md of the same date. Stacked on the contract request trust PR: its deadline check moves to the same clock (never two clocks in one check).
+- [~] Owed: a multiplayer check of the clients' "days left" (probe `currentMonotonicDay` on a client after a days-per-month change); a single player run with a real days-per-month change across a season start.
+- [ ] Known gap: `BCIntegration.getDeliveryMs` reads `env.daysPerSeason`, which looks like the wrong field (`daysPerPeriod` is the verified one); not changed here.
+- [ ] Known gap: world event deadlines still use the legacy day count (`WorldEventSystem`), as do the incumbent's own timers.

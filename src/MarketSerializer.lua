@@ -56,6 +56,31 @@ end
 MarketSerializer.resolveSavedFillType = resolveSavedFillType
 MarketSerializer.nameOfIndex = nameOfIndex
 
+-- Contract times are on the monotonic clock (MD-N1). A save without the marker
+-- "contractClock = mono" carries them on the legacy public-display day count,
+-- which the engine re-maps when days per month change. One conversion at load,
+-- by the clock offset right now (the same offset projectIncumbentRestore uses for
+-- events), keeps the time each contract had left; the next save writes the marker,
+-- so a converted save is never converted twice. A deadline that falls at or before
+-- zero stays above zero, so it still reads as a real deadline and expires at once.
+local CONTRACT_CLOCK_MARK = "mono"
+
+-- The offset the save was written under (its two saved clocks) when it has both, else the offset
+-- right now: a save is loaded in the state it was written in, so the two agree, and the saved
+-- pair stays right even if the count was re-mapped in between.
+local function contractClockOffset(markIsMono, savedLegacy, savedMono)
+    if markIsMono then return nil end
+    if type(savedLegacy) == "number" and type(savedMono) == "number" then return savedLegacy - savedMono end
+    return MDMUtil.getGameTime() - MDMUtil.getMonotonicTime()
+end
+
+local function toContractClock(t, offset, isDeadline)
+    if offset == nil or t == nil then return t end
+    local v = t - offset
+    if isDeadline then return math.max(1, v) end
+    return math.max(0, v)
+end
+
 local function logLegacy(where, priceRows, contracts)
     if priceRows > 0 or contracts > 0 then
         MDMLog.warn(string.format("MarketSerializer (%s): legacy save without fill type names; %d price row(s) and %d contract(s) restored by raw index. The next save writes names.", where, priceRows, contracts))
@@ -105,6 +130,10 @@ function MarketSerializer:save(coordinator)
     if calendar then
         xmlFile:setString("marketDynamics#lastMonotonicTime", tostring(MDMUtil.getMonotonicTime()))
     end
+    -- Contract times are on the monotonic clock (MD-N1); a save without this is converted at load.
+    -- The save time on that clock is its own field: the update guard waits on it, on both versions.
+    xmlFile:setString("marketDynamics#contractClock", CONTRACT_CLOCK_MARK)
+    xmlFile:setString("marketDynamics#contractClockTime", tostring(MDMUtil.getMonotonicTime()))
 
     -- ── Futures contracts ────────────────────────────────────────────────
     local contracts = coordinator.futuresMarket and coordinator.futuresMarket.contracts or {}
@@ -300,6 +329,20 @@ function MarketSerializer:load(coordinator)
         local mtStr = xmlFile:getString("marketDynamics#lastMonotonicTime")
         coordinator.lastSavedMonotonicTime = mtStr and tonumber(mtStr) or nil
     end
+    local clockOffset = contractClockOffset(xmlFile:getString("marketDynamics#contractClock") == CONTRACT_CLOCK_MARK,
+        coordinator and coordinator.lastSavedGameTime, coordinator and coordinator.lastSavedMonotonicTime)
+    if coordinator then
+        local ccStr = xmlFile:getString("marketDynamics#contractClockTime")
+        if ccStr and tonumber(ccStr) then
+            coordinator.lastSavedContractTime = tonumber(ccStr)
+        elseif coordinator.lastSavedMonotonicTime ~= nil then
+            -- A v3 save without the marker still carries its time on this clock.
+            coordinator.lastSavedContractTime = coordinator.lastSavedMonotonicTime
+        elseif clockOffset ~= nil and coordinator.lastSavedGameTime ~= nil and coordinator.lastSavedGameTime > 0 then
+            -- An older save has no save time on this clock: take it from the legacy one.
+            coordinator.lastSavedContractTime = toContractClock(coordinator.lastSavedGameTime, clockOffset, true)
+        end
+    end
 
     local legacyPriceRows, legacyContracts = 0, 0
 
@@ -348,8 +391,8 @@ function MarketSerializer:load(coordinator)
                 fillTypeName      = savedName or nameOfIndex(ftIndex),
                 quantity          = xmlFile:getFloat (base .. "#quantity"),
                 lockedPrice       = xmlFile:getFloat (base .. "#lockedPrice"),
-                deliveryTime      = deliveryTime,
-                deliveryStartTime = deliveryStartTime,
+                deliveryTime      = toContractClock(deliveryTime, clockOffset, true),
+                deliveryStartTime = toContractClock(deliveryStartTime, clockOffset, false),
                 bcManaged         = xmlFile:getBool  (base .. "#bcManaged") or false,
                 delivered         = xmlFile:getFloat (base .. "#delivered") or 0,
                 valueReceived     = xmlFile:getFloat (base .. "#valueReceived") or 0,
@@ -594,6 +637,8 @@ function MarketSerializer:toTable(coordinator)
         version      = calendar and 3 or 2,
         lastGameTime = MDMUtil.getGameTime(),
         lastMonotonicTime = calendar and MDMUtil.getMonotonicTime() or nil,
+        contractClock = CONTRACT_CLOCK_MARK,
+        contractClockTime = MDMUtil.getMonotonicTime(),
     }
 
     -- Futures contracts (array; each carries its own id)
@@ -668,6 +713,8 @@ function MarketSerializer:applyTable(coordinator, data)
     -- the own XML and rebuild it from the ledger block. nextId is a monotonic
     -- high-water mark (never reset) so an id is never reused.
     local legacyPriceRows, legacyContracts = 0, 0
+    local clockOffset = contractClockOffset(data.contractClock == CONTRACT_CLOCK_MARK,
+        tonumber(data.lastGameTime), tonumber(data.lastMonotonicTime))
     if coordinator.futuresMarket and type(data.contracts) == "table" then
         local fm = coordinator.futuresMarket
         for k in pairs(fm.contracts) do fm.contracts[k] = nil end
@@ -691,8 +738,8 @@ function MarketSerializer:applyTable(coordinator, data)
                     fillTypeName      = c.fillTypeName or nameOfIndex(ftIndex),
                     quantity          = c.quantity,
                     lockedPrice       = c.lockedPrice,
-                    deliveryTime      = deliveryTime,
-                    deliveryStartTime = c.deliveryStartTime or 0,
+                    deliveryTime      = toContractClock(deliveryTime, clockOffset, true),
+                    deliveryStartTime = toContractClock(tonumber(c.deliveryStartTime) or 0, clockOffset, false),
                     bcManaged         = c.bcManaged == true,  -- preserved from ledger/NetworkSync
                     delivered         = c.delivered or 0,
                     valueReceived     = c.valueReceived or 0,
@@ -751,6 +798,13 @@ function MarketSerializer:applyTable(coordinator, data)
     -- v3 canonical monotonic time at save.
     if data.lastMonotonicTime then
         coordinator.lastSavedMonotonicTime = tonumber(data.lastMonotonicTime) or nil
+    end
+    if tonumber(data.contractClockTime) then
+        coordinator.lastSavedContractTime = tonumber(data.contractClockTime)
+    elseif tonumber(data.lastMonotonicTime) then
+        coordinator.lastSavedContractTime = tonumber(data.lastMonotonicTime)
+    elseif clockOffset ~= nil and tonumber(data.lastGameTime) and tonumber(data.lastGameTime) > 0 then
+        coordinator.lastSavedContractTime = toContractClock(tonumber(data.lastGameTime), clockOffset, true)
     end
 
     -- Event cooldowns: overwrite by id (only for events still in the registry).

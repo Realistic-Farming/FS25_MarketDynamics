@@ -81,3 +81,19 @@
 
 - [x] The captured-origin organic premium now pays at a station sale: a load StockGuard captured with SoilFertilizer's harvestOrganicOriginV1 on it earns up to 20% for its proved organic share, and a known suitable SG-3 grade A or B adds 15% or 5% beside it. Contract litres keep their baseline. A load with no proved facts pays exactly what it paid before.
 - Not here: the load-value preview and its Esc surface (Wizard craft), production-point and Dairy paths, and SG-4. The in-game check is the TESTING.md row for this PR.
+
+## 2026-12-12: the server decides who may act on a contract and what a new contract says
+
+- [x] A request to create a futures contract is no longer taken as sent. The server checks the farm (a player creates for his own farm only; being the manager of one farm gave a right on every farm before), takes the locked price from its own quote instead of the price the client sends, bounds the product name to 64 characters and refuses a product that is not a registered fill type, and refuses a quantity that is not in (0, 100,000,000] litres and a deadline that is not later than now, or is more than 3650 days away (times the server time scale for real-day contracts), or does not fit the Int32 seconds of the wire.
+- [x] A forfeit is an owner action again: a member of the contract's farm or an admin. The manager of another farm can no longer forfeit a contract by its id.
+- [x] One check (`MDMContractRequestEvent.authorize`) serves the own event and the NetworkSync handler; the parameter cleaning is in `execute`, so the host and single player path gets it too. A connection with no user is refused. The BetterContracts entry (`BCIntegration.onBCContractCreated`, called by another mod's code, not by a player request) is not changed.
+- [x] Bar `MD-T1-contract_request_trust_spec_test.lua` through the own event and the NetworkSync handler; battery `tools/test/mutate_md_t1_contract_trust.py`.
+- [~] Not proved: a multiplayer session with two machines (see the pull request for the in-game test).
+
+## 2026-12-12: contracts and the update guard follow game time forward only
+
+- [x] A contract's start and deadline, the delivery match, the MD-16 sale frame, the BetterContracts deadline, the server's deadline check and the "days left" displays now read the monotonic clock (`MDMUtil.getMonotonicTime`). They read the legacy day count before, which the engine re-maps when days per month change: after a 3 to 1 change a sale no longer counted toward a contract made before it, and a raise could default a contract at once.
+- [x] The "wait after load" guard compares the monotonic clock with the save time on that clock (`marketDynamics#contractClockTime`, both save versions) and is cleared at the first pass. Before, `update` returned on every frame while the legacy day count was below the saved one, up to several game months.
+- [x] Old saves: a save without `marketDynamics#contractClock="mono"` (and a ledger table without `contractClock`) is converted once at load by the clock offset the save was written under (its own `lastGameTime` and `lastMonotonicTime` when it has both, else the offset at load), so each contract keeps the time it had left; the next save writes the marker, so it is never converted twice.
+- [x] Bar `MD-N1-contract_clock_spec_test.lua` (from `createContract`, `onCropDelivered`, `checkExpiry`, `MarketDynamics:update`, `MarketSerializer` save, load, `toTable` and `applyTable`) and two rows in the MD-16 wiring bar; battery `tools/test/mutate_md_n1_contract_clock.py`.
+- [~] Not proved: the screens' "days left" on a multiplayer client (needs the client's `currentMonotonicDay`), and a real days-per-month change in game.
