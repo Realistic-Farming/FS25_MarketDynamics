@@ -90,3 +90,17 @@
 - [x] Bars: `MD-16-sale_phase_wiring_spec_test.lua` (from `addFillLevelFromTool`), the MD-16 spec's provider cases rebuilt on `fixtures/stockguard_handle_mirror.lua`; battery 12 of 12.
 - [ ] The preview (`_resolveSaleQuote`) stays BASELINE_ONLY until the PREVIEW read context and the Wizard load-value surface exist.
 - [~] In game (owed): the TESTING.md row for this PR; needs StockGuard #75 and SoilFertilizer #1150 for the origin to be known.
+
+## 2026-12-12: settings sync keeps one settings table
+
+- [x] `MDMSettingsSyncEvent.applyServerWide` copies the server-wide keys (table values as copies) into the live table on both the client and the server branch of `run`; `SERVER_WIDE_KEYS` and `PERSONAL_KEYS` name the two groups.
+- [x] Bar `MD-settings_sync_table_spec_test.lua` (39 rows), battery `tools/test/mutate_md_settings_sync.py` (18 of 18), suite 903 of 903.
+- [~] Owed: in game, multiplayer: a client admin changes Event Frequency in the event-settings dialog, then opens F5 and sees the new value.
+- [ ] Known gap: a NetworkSync client gets settings only after an event-settings change (no settings in the NetworkSync state array).
+
+## 2026-12-12: settings sync admin gate
+
+- [x] `MDMSettingsSyncEvent.isAdminConnection` (host connection, or `getUserByConnection(connection):getIsMasterUser()` inside a pcall) replaces the farm-manager test in `run`; a refused sender gets the server's settings back.
+- [x] Bar `MD-settings_admin_gate_spec_test.lua` (29 rows), battery `tools/test/mutate_md_settings_admin.py` (16 of 16).
+- [~] Owed: in game, multiplayer: a non-admin farm owner cannot change the settings; the dedicated-server admin can. The master-user call is the one SettingsHub uses; it is not in the API reference.
+- [ ] Open: the value rule for `futuresPenalty` and `eventFrequency` (runtime accepts 0 and negatives, the loader keeps only values above 0), decision by the maintainers.
