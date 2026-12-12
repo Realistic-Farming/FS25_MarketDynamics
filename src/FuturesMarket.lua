@@ -46,7 +46,7 @@ function FuturesMarket:createContract(params)
     local id = self.nextId
     self.nextId = self.nextId + 1
 
-    local now = MDMUtil.getGameTime()
+    local now = MDMUtil.getMonotonicTime()
     local contract = {
         id                = id,
         farmId            = params.farmId,
@@ -108,7 +108,7 @@ end
 -- Check all active contracts for delivery deadline expiry.
 -- Called every frame from MarketDynamics:update().
 function FuturesMarket:checkExpiry()
-    local now = MDMUtil.getGameTime()
+    local now = MDMUtil.getMonotonicTime()
 
     for id, contract in pairs(self.contracts) do
         -- Safety: ensure contract.deliveryTime exists and is not zero (corrupt load)
@@ -158,7 +158,7 @@ end
 -- Deliveries before the contract's deliveryStartTime do not count toward the contract
 -- (the locked price applies to future production, not existing inventory).
 function FuturesMarket:onCropDelivered(farmId, fillTypeIndex, liters, pricePerLiter)
-    local now = MDMUtil.getGameTime()
+    local now = MDMUtil.getMonotonicTime()
     local remaining = liters
     
     MDMLog.debug(string.format("FuturesMarket:onCropDelivered(farmId=%s, ft=%s, liters=%.1f, price=%.4f) now=%s",

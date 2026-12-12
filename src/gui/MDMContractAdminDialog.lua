@@ -187,7 +187,7 @@ function MDMContractAdminDialog:_populate()
 
     -- Deadline (convert ms to in-game days remaining)
     if self.admDeadlineValue then
-        local now = MDMUtil.getGameTime()
+        local now = MDMUtil.getMonotonicTime()
         local remaining = math.max(0, (c.deliveryTime or 0) - now)
         local daysLeft  = math.floor(remaining / (24 * 60 * 60000))
         if isActive then

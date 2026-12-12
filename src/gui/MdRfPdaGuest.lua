@@ -740,8 +740,8 @@ local function contractStatusLabel(contract)
     local delivered = tonumber(contract.delivered) or 0
     local qty = tonumber(contract.quantity) or 0
     local pct = qty > 0 and (delivered / qty) or 0
-    if MDMUtil ~= nil and type(MDMUtil.getGameTime) == "function" and contract.deliveryTime ~= nil then
-        local now = MDMUtil.getGameTime()
+    if MDMUtil ~= nil and type(MDMUtil.getMonotonicTime) == "function" and contract.deliveryTime ~= nil then
+        local now = MDMUtil.getMonotonicTime()
         if now ~= nil and now > 0 then
             local remaining = math.max(0, contract.deliveryTime - now)
             if remaining < (3 * 24 * 60 * 60000) and pct < 0.5 then
@@ -1204,8 +1204,8 @@ local function ncSendRequest(crop, qty, delivDays, isRealDays, ts)
         return false, tr("md_rf_pda_nc_no_farm", "No farm to contract for.")
     end
     local now = 0
-    if MDMUtil ~= nil and type(MDMUtil.getGameTime) == "function" then
-        now = MDMUtil.getGameTime() or 0
+    if MDMUtil ~= nil and type(MDMUtil.getMonotonicTime) == "function" then
+        now = MDMUtil.getMonotonicTime() or 0
     end
     local deliveryTimeMs = now + (delivDays * 24 * 60 * 60000)
     MDMContractRequestEvent.sendToServer(MDMContractRequestEvent.ACTION_CREATE, {

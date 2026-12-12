@@ -160,7 +160,7 @@ function MDMContractRequestEvent.cleanCreateParams(params)
     end
 
     local isRealDays = params.isRealDays == true
-    local now = MDMUtil.getGameTime()
+    local now = MDMUtil.getMonotonicTime()
     local due = params.deliveryTimeMs
     local scale = 1
     if isRealDays then

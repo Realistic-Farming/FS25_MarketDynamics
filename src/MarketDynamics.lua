@@ -312,10 +312,16 @@ function MarketDynamics:update(dt)
     local now = MDMUtil.getGameTime()
     if now <= 0 then return end -- environment not yet initialized
 
-    -- Safety: If we just loaded, wait until 'now' has caught up to 'lastSavedGameTime'
-    -- This prevents immediate contract defaults if the day/time hasn't finished syncing.
-    if self.lastSavedGameTime and now < self.lastSavedGameTime then
-        return
+    -- Safety: If we just loaded, wait until the clock has caught up to the monotonic time of
+    -- the save. This prevents immediate contract defaults if the day/time hasn't finished
+    -- syncing. It is the monotonic clock, never the legacy day count: the engine re-maps that
+    -- when days per month change, and a lower value would stop this whole update for months.
+    -- Cleared at the first pass, so it can only ever hold once per load.
+    if self.lastSavedMonotonicTime then
+        if MDMUtil.getMonotonicTime() < self.lastSavedMonotonicTime then
+            return
+        end
+        self.lastSavedMonotonicTime = nil
     end
 
     -- Load-phase guard: skip all expire/restore/price-shift logic during the
