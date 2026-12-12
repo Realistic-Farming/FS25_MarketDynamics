@@ -82,10 +82,9 @@ do
     local broadcasts = {}
     g_server = { broadcastEvent = function(_, ev, toSelf, skip) broadcasts[#broadcasts + 1] = ev end }
     local sent = {}
-    local conn = { sendEvent = function(_, ev) sent[#sent + 1] = ev end }
+    local conn = { sendEvent = function(_, ev) sent[#sent + 1] = ev end, getIsServer = function() return false end }
     g_currentMission = { userManager = { getUserIdByConnection = function() return 7 end,
-                                         getMasterUserId = function() return 7 end } }
-    g_farmManager = { getFarmByUserId = function() return { isUserFarmManager = function() return true end } end }
+                                         getUserByConnection = function() return { getIsMasterUser = function() return true end } end } }
 
     local live = localSettings()
     g_MarketDynamics = { settings = live, marketEngine = { volatilityScale = 1.0 } }
@@ -103,7 +102,6 @@ do
     T.near("B7 host panel edit reaches the coordinator table", g_MarketDynamics.settings.eventFrequency, 3.0, 1e-9)
     g_server = nil
     g_currentMission = nil
-    g_farmManager = nil
 end
 
 -- ── C: edge cases ──────────────────────────────────────────

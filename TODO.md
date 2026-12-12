@@ -97,3 +97,10 @@
 - [x] Bar `MD-settings_sync_table_spec_test.lua` (39 rows), battery `tools/test/mutate_md_settings_sync.py` (18 of 18), suite 903 of 903.
 - [~] Owed: in game, multiplayer: a client admin changes Event Frequency in the event-settings dialog, then opens F5 and sees the new value.
 - [ ] Known gap: a NetworkSync client gets settings only after an event-settings change (no settings in the NetworkSync state array).
+
+## 2026-12-12: settings sync admin gate
+
+- [x] `MDMSettingsSyncEvent.isAdminConnection` (host connection, or `getUserByConnection(connection):getIsMasterUser()` inside a pcall) replaces the farm-manager test in `run`; a refused sender gets the server's settings back.
+- [x] Bar `MD-settings_admin_gate_spec_test.lua` (29 rows), battery `tools/test/mutate_md_settings_admin.py` (16 of 16).
+- [~] Owed: in game, multiplayer: a non-admin farm owner cannot change the settings; the dedicated-server admin can. The master-user call is the one SettingsHub uses; it is not in the API reference.
+- [ ] Open: the value rule for `futuresPenalty` and `eventFrequency` (runtime accepts 0 and negatives, the loader keeps only values above 0), decision by the maintainers.
