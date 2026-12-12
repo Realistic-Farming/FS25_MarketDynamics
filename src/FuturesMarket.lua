@@ -214,7 +214,7 @@ function FuturesMarket:_fulfillContract(id)
     local contract = self.contracts[id]
     if not contract then return end
     if contract.status ~= "active" then return end  -- already settled; skip
-    if g_currentMission and g_currentMission.isClient and not g_currentMission.isServer then return end
+    if g_server == nil then return end  -- g_currentMission.isServer and .isClient are never set by the engine
 
     contract.status = "fulfilled"
 
@@ -284,7 +284,7 @@ function FuturesMarket:_defaultContract(id)
     local contract = self.contracts[id]
     if not contract then return end
     if contract.status ~= "active" then return end  -- already settled; skip
-    if g_currentMission and g_currentMission.isClient and not g_currentMission.isServer then return end
+    if g_server == nil then return end  -- g_currentMission.isServer and .isClient are never set by the engine
 
     contract.status = "defaulted"
 
