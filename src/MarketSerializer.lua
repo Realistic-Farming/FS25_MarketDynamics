@@ -69,19 +69,12 @@ function MarketSerializer:save(coordinator)
         return
     end
 
+    -- Only the career's own folder. A nil directory is a career that was never saved; the
+    -- game's save hook runs after the folder exists. No shared or slot folder is written.
     local savegameDir = g_currentMission.missionInfo.savegameDirectory
     if not savegameDir then
-        -- Workaround for dedi or cases where missionInfo doesn't have the path
-        savegameDir = ("%ssavegame%d"):format(getUserProfileAppPath(), g_currentMission.missionInfo.savegameIndex)
-        local legacyPath = SAVE_PATH_TEMPLATE:format(savegameDir .. "/")
-        if not fileExists(legacyPath) then
-            -- Check for 'tempsavegame' (standard in some FS25 setups)
-            savegameDir = ("%stempsavegame"):format(getUserProfileAppPath())
-            if not fileExists(SAVE_PATH_TEMPLATE:format(savegameDir .. "/")) then
-                MDMLog.info("MarketSerializer: savegame path not resolved — cannot save")
-                return
-            end
-        end
+        MDMLog.info("MarketSerializer: savegame directory not set — cannot save")
+        return
     end
 
     local path    = SAVE_PATH_TEMPLATE:format(savegameDir .. "/")
@@ -122,6 +115,7 @@ function MarketSerializer:save(coordinator)
         xmlFile:setFloat (base .. "#delivered",         contract.delivered or 0)
         xmlFile:setFloat (base .. "#valueReceived",     contract.valueReceived or 0)
         xmlFile:setString(base .. "#status",            contract.status or "active")
+        xmlFile:setBool  (base .. "#bcManaged",         contract.bcManaged == true)
         xmlFile:setBool  (base .. "#isRealDays",        contract.isRealDays or false)
         xmlFile:setFloat (base .. "#createdTimeScale",  contract.createdTimeScale or 1)
         if contract.upDealId then
@@ -264,26 +258,8 @@ function MarketSerializer:load(coordinator)
         end
     end
 
-    -- Fallback for dedi / manual profile path resolution
-    if not xmlFile then
-        local profilePath = getUserProfileAppPath()
-        local index = g_currentMission.missionInfo.savegameIndex
-        
-        -- Check both standard savegame and tempsavegame
-        local searchPaths = {
-            ("%ssavegame%d/FS25_MarketDynamics.xml"):format(profilePath, index),
-            ("%stempsavegame/FS25_MarketDynamics.xml"):format(profilePath)
-        }
-        
-        for _, legacyPath in ipairs(searchPaths) do
-            if fileExists(legacyPath) then
-                xmlFile = XMLFile.load("MDMLoad", legacyPath)
-                if xmlFile then
-                    MDMLog.info("MarketSerializer: migrating from legacy path " .. legacyPath)
-                end
-            end
-        end
-    end
+    -- No fallback folder: a career with no file of its own starts fresh (another career's
+    -- file in the slot or in tempsavegame is not its state).
 
     if not xmlFile then
         MDMLog.info("MarketSerializer: no save file found — starting fresh")
@@ -853,7 +829,6 @@ function MarketSerializer:projectIncumbentRestore(coordinator)
                 event.cooldownUntilMonotonicMs = nil
             end
         end
-        we.timer = 0
     end
 
     local engine = coordinator.marketEngine

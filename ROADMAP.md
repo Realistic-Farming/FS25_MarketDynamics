@@ -81,3 +81,22 @@
 
 - [x] The captured-origin organic premium now pays at a station sale: a load StockGuard captured with SoilFertilizer's harvestOrganicOriginV1 on it earns up to 20% for its proved organic share, and a known suitable SG-3 grade A or B adds 15% or 5% beside it. Contract litres keep their baseline. A load with no proved facts pays exactly what it paid before.
 - Not here: the load-value preview and its Esc surface (Wizard craft), production-point and Dairy paths, and SG-4. The in-game check is the TESTING.md row for this PR.
+
+## 2026-12-10: world events run on the game calendar (proposal #178, MD-A1)
+
+- [x] Each event kind has a rate per game year and a duration and cooldown in game months (about 0.7 starts a year in all, 4 to 14 months each) instead of about 1,090 starts a game year lasting minutes. One draw per game day crossed, on both economic models; nothing starts on raw `dt`. A days-per-month change in the middle of an event scales its remaining life and cooldown.
+- [x] Tests: `MD-A1-events_on_game_calendar_spec_test.lua` (88 rows; 36 fail on development before the file stops at the first row that needs the new code); battery `mutate_md_a1_events_calendar.cjs`.
+- [~] Not proved: in game, multiplayer, FarmTablet's minute display of a months-long event, UsedPlus reading of the duration.
+- Draft until the decisions on the proposal are made.
+
+## 2026-12-11: a reload keeps a contract the base game pays
+
+- [x] A futures contract that the base game's mission system pays stays marked that way after a save and reload from Market Dynamics' own file, so Market Dynamics does not pay or fine it a second time.
+- [x] Tests: `MD-bcmanaged-own_xml_spec_test.lua` (development fails 4), battery 13 of 13.
+- [~] Not proved: in game.
+
+## 2026-12-12: a career loads only its own market file
+
+- [x] A career with no market file of its own starts fresh. Before, a new career could load the file of another career from the slot folder or `tempsavegame`, with that career's contracts and prices. Save writes only into the career's own folder.
+- [x] Tests: `MD-T8-load_fallback_spec_test.lua` (development fails 7 of 13), battery 12 of 12.
+- [~] Not proved: in game; a dedicated server whose save directory is unset would now start fresh (asked of the maintainers).
