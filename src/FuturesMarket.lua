@@ -223,9 +223,7 @@ function FuturesMarket:_fulfillContract(id)
     if contract.bcManaged then
         MDMLog.info("FuturesMarket: contract #" .. id .. " FULFILLED (BC-managed — no MDM payout)")
         UPIntegration.onContractFulfilled(id, contract.farmId, 0)
-        if g_server ~= nil then
-            MDMContractSyncEvent.sendToClients(MDMContractSyncEvent.SYNC_UPDATE, contract)
-        end
+        MDMContractSyncEvent.sendToClients(MDMContractSyncEvent.SYNC_UPDATE, contract)  -- server only: the guard at the top of this function
         return
     end
 
@@ -295,9 +293,7 @@ function FuturesMarket:_defaultContract(id)
     if contract.bcManaged then
         MDMLog.warn("FuturesMarket: contract #" .. id .. " DEFAULTED (BC-managed — no MDM penalty)")
         UPIntegration.onContractDefaulted(id, contract.farmId, 0)
-        if g_server ~= nil then
-            MDMContractSyncEvent.sendToClients(MDMContractSyncEvent.SYNC_UPDATE, contract)
-        end
+        MDMContractSyncEvent.sendToClients(MDMContractSyncEvent.SYNC_UPDATE, contract)  -- server only: the guard at the top of this function
         return
     end
 
