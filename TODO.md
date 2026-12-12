@@ -90,3 +90,9 @@
 - [x] Bars: `MD-16-sale_phase_wiring_spec_test.lua` (from `addFillLevelFromTool`), the MD-16 spec's provider cases rebuilt on `fixtures/stockguard_handle_mirror.lua`; battery 12 of 12.
 - [ ] The preview (`_resolveSaleQuote`) stays BASELINE_ONLY until the PREVIEW read context and the Wizard load-value surface exist.
 - [~] In game (owed): the TESTING.md row for this PR; needs StockGuard #75 and SoilFertilizer #1150 for the origin to be known.
+
+## 2026-12-12: server guards on UsedPlus calls and settlement work
+
+- [x] Nine guards in `UPIntegration.lua` and `FuturesMarket.lua` now `g_server == nil`; `sendToClients` added to the two BC-managed settlement branches. Bar `MD-Tn-up_server_guard_spec_test.lua`; battery `tools/test/mutate_md_tn_up_guard.py`; `MD-170` stub gets a `g_server`.
+- [ ] Not changed: `BCIntegration._onMissionFinish` on clients, `AdminCommands.lua:187`, `durationHours` unit.
+- [~] In game (not run).
