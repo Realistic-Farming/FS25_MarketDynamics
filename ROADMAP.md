@@ -81,3 +81,10 @@
 
 - [x] The captured-origin organic premium now pays at a station sale: a load StockGuard captured with SoilFertilizer's harvestOrganicOriginV1 on it earns up to 20% for its proved organic share, and a known suitable SG-3 grade A or B adds 15% or 5% beside it. Contract litres keep their baseline. A load with no proved facts pays exactly what it paid before.
 - Not here: the load-value preview and its Esc surface (Wizard craft), production-point and Dairy paths, and SG-4. The in-game check is the TESTING.md row for this PR.
+
+## 2026-12-12: a received settings sync changes the live settings table instead of replacing it
+
+- [x] `MDMSettingsSyncEvent:run` replaced `g_MarketDynamics.settings` with the received table, on a client at every sync (at join and after each event-settings change) and on the server after a client admin's change. The F5 panel holds the original table, so after the first sync it showed old values and its edits went to a table no code reads. The sync now copies the eight server-wide fields (`pricesEnabled`, `useRealDays`, `futuresPenalty`, `eventsEnabled`, `eventFrequency`, `experimentalSystems`, `disabledEvents`, `eventCustomFillTypes`) into the existing table.
+- [x] The four personal settings (`showContractHUD`, `debugMode`, `showEventNotifications`, `eventNotificationBanner`) are no longer overwritten by another player's sync; the logger follows the player's own `debugMode`. Bar `MD-settings_sync_table_spec_test.lua`, 39 of 39 (development fails 19 rows, then stops at the first call to the new function); battery `mutate_md_settings_sync.py`, 18 of 18.
+- [~] Not proved: a multiplayer session.
+- Not here: with NetworkSync installed the join request is skipped and its state array carries no settings, so such a client gets the settings only after an event-settings change.
