@@ -853,7 +853,6 @@ function MarketSerializer:projectIncumbentRestore(coordinator)
                 event.cooldownUntilMonotonicMs = nil
             end
         end
-        we.timer = 0
     end
 
     local engine = coordinator.marketEngine

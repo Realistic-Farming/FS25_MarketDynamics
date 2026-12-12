@@ -76,13 +76,33 @@ function MDMEventConfig.getExtraFillTypes(eventId)
     return _getList(eventId)
 end
 
+-- True when the event already holds a built-in modifier (not one of its own custom
+-- ones, whose ids carry "_cfg_") on this fill type. A custom crop that the built-in list
+-- already covers is then skipped, so the event factor is not applied twice.
+-- For an event with two groups (Cold Snap boost and suppress) a custom crop that sits in
+-- either group is skipped, so it does not get the boost on top of its own group's factor.
+function MDMEventConfig.hasBuiltInModifier(eventId, fillTypeIndex)
+    local engine = g_MarketDynamics and g_MarketDynamics.marketEngine
+    local entry = engine and engine.prices and engine.prices[fillTypeIndex]
+    if not entry then return false end
+    local prefix = eventId .. "_"
+    local cfgPrefix = eventId .. "_cfg_"
+    for _, mod in ipairs(entry.modifiers) do
+        local id = mod.id
+        if type(id) == "string" and id:sub(1, #prefix) == prefix and id:sub(1, #cfgPrefix) ~= cfgPrefix then
+            return true
+        end
+    end
+    return false
+end
+
 -- Apply extra fill type modifiers for an event at the given factor.
 -- Called from each event's onFire (and onLoad for events with state tracking).
 function MDMEventConfig.applyExtra(eventId, factor)
     if not g_MarketDynamics then return end
     for _, name in ipairs(_getList(eventId)) do
         local ft = g_fillTypeManager:getFillTypeByName(name)
-        if ft then
+        if ft and not MDMEventConfig.hasBuiltInModifier(eventId, ft.index) then
             g_MarketDynamics.marketEngine:addModifier({
                 id            = eventId .. "_cfg_" .. name,
                 fillTypeIndex = ft.index,

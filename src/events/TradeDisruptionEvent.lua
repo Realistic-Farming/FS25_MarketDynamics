@@ -6,11 +6,13 @@
 -- modifiers that were actually applied (avoids noisy removeModifierById calls
 -- for modifiers that don't exist).
 --
+-- Duration: 6-14 game months | Cooldown: 12 game months | about 0.08 a year
+--
 -- Author: tison (dev-1)
 
 local EVENT_ID = "trade_disruption"
 
-local ALL_CROPS = { "wheat", "barley", "canola", "corn", "dryCorn", "sunflower", "soybean", "oat" }
+local ALL_CROPS = { "wheat", "barley", "canola", "maize", "dryCorn", "sunflower", "soybean", "oat" }
 
 -- Tracks which cropNames were affected by the most recent firing.
 -- Populated in onFire, consumed in onExpire.
@@ -45,7 +47,7 @@ local function onFire(intensity)
     for _, extraName in ipairs(MDMEventConfig.getExtraFillTypes(EVENT_ID)) do
         if math.random() < 0.5 then
             local fillType = g_fillTypeManager:getFillTypeByName(extraName:upper())
-            if fillType then
+            if fillType and not MDMEventConfig.hasBuiltInModifier(EVENT_ID, fillType.index) then
                 g_MarketDynamics.marketEngine:addModifier({
                     id            = EVENT_ID .. "_" .. extraName,
                     fillTypeIndex = fillType.index,
@@ -105,12 +107,12 @@ table.insert(MDM_pendingRegistrations, {
     id             = EVENT_ID,
     nameKey        = "mdm_event_trade_disruption",
     name           = "Trade Disruption",
-    probability    = 0.06,
+    ratePerYear    = 0.08,    -- expected starts per game year
     minIntensity   = 0.3,
     maxIntensity   = 1.0,
-    cooldownMs     = 40 * 60 * 1000,
-    minDurationMs  = 5  * 60 * 1000,   -- 5–12 in-game minutes
-    maxDurationMs  = 12 * 60 * 1000,
+    cooldownMonths = 12,
+    minDurationMonths = 6,   -- game months, any days-per-month setting
+    maxDurationMonths = 14,
     onFire         = onFire,
     onExpire       = onExpire,
     onLoad         = onLoad,

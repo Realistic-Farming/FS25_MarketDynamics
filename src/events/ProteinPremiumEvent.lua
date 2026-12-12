@@ -14,7 +14,7 @@
 --     WHEAT, BARLEY                  — premium milling grades in demand
 --     factor = 1.08 + intensity * 0.17   (+8%..+25%)
 --
--- Intensity 0-1 | Duration: 20-35 min | Cooldown: 75 min | p = 0.05
+-- Intensity 0-1 | Duration: 6-14 game months | Cooldown: 12 game months | about 0.05 a year
 --
 -- Author: tison (dev-1)
 
@@ -89,12 +89,12 @@ table.insert(MDM_pendingRegistrations, {
     id             = EVENT_ID,
     nameKey        = "mdm_event_protein_premium",
     name           = "Protein Premium Surge",
-    probability    = 0.05,
+    ratePerYear    = 0.05,    -- expected starts per game year
     minIntensity   = 0.3,
     maxIntensity   = 1.0,
-    cooldownMs     = 75 * 60 * 1000,    -- 75 in-game minutes
-    minDurationMs  = 20 * 60 * 1000,   -- 20-35 in-game minutes
-    maxDurationMs  = 35 * 60 * 1000,
+    cooldownMonths = 12,
+    minDurationMonths = 6,   -- game months, any days-per-month setting
+    maxDurationMonths = 14,
     onFire         = onFire,
     onExpire       = onExpire,
 })

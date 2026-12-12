@@ -33,6 +33,7 @@ MDMUtil = {
   getMonotonicHour   = function(m) return math.floor((m or MONO_NOW) / 3600000) end,
   getMonotonicDay    = function(m) return math.floor((m or MONO_NOW) / 86400000) end,
   getMonthLengthScale = function() return 1 end,
+  getDaysPerMonth    = function() return 1 end,
   resolveEventName   = function(desc, _, id) return (desc and desc.name) or id or "?" end,
 }
 MessageType = { HOUR_CHANGED = 1, DAY_CHANGED = 2 }
