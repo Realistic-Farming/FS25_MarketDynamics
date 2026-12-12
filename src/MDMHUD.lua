@@ -199,7 +199,7 @@ function MDMHUD:drawPanel(contract)
     setTextBold(true)
     setTextColor(1, 1, 1, 1)
     setTextAlignment(RenderText.ALIGN_LEFT)
-    renderText(iconX, ty - 0.005 * s, 0.011 * s, contract.fillTypeName:upper())
+    renderText(iconX, ty - 0.005 * s, 0.011 * s, FuturesMarket.displayName(contract):upper())
     
     -- Progress %
     local pct = contract.quantity > 0 and (contract.delivered / contract.quantity) or 0
