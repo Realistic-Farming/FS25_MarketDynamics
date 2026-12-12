@@ -182,6 +182,15 @@ local function setTextColor(el, r, g, b, a)
     end
 end
 
+-- The product text of a contract row: the title in this game's language (by
+-- index), else the stored name. The stored name is the internal one.
+local function contractProductName(c)
+    if FuturesMarket ~= nil and type(FuturesMarket.displayName) == "function" then
+        return FuturesMarket.displayName(c)
+    end
+    return c.fillTypeName or "?"
+end
+
 local function fillTypeTitle(fillTypeIndex)
     if fillTypeIndex == nil or g_fillTypeManager == nil then
         return "-"
@@ -848,7 +857,7 @@ local function paintContractsBand(container)
             setVis(qtyEl, true)
             setVis(priceEl, true)
             setVis(statusEl, true)
-            setText(cropEl, tostring(c.fillTypeName or fillTypeTitle(c.fillTypeIndex) or "?"))
+            setText(cropEl, tostring(contractProductName(c)))
             local qty = tonumber(c.quantity) or 0
             setText(qtyEl, string.format("%.0f L", qty))
             local locked = tonumber(c.lockedPrice) or 0
@@ -1044,7 +1053,7 @@ local function paintContractsCancelChip(container)
         setText(pickEl, tr("md_rf_pda_ct_pick", "Click a deal above to pick it."))
     else
         setText(pickEl, string.format(tr("md_rf_pda_ct_picked", "Picked: %s, %s L"),
-            tostring(c.fillTypeName or fillTypeTitle(c.fillTypeIndex) or "?"),
+            tostring(contractProductName(c)),
             fmtInt(tonumber(c.quantity) or 0)))
     end
     setNcBtn(container, "mdCancelBtn", tr("md_rf_pda_ct_cancel", "Cancel deal"), active, false)
@@ -1211,7 +1220,7 @@ local function ncSendRequest(crop, qty, delivDays, isRealDays, ts)
     MDMContractRequestEvent.sendToServer(MDMContractRequestEvent.ACTION_CREATE, {
         farmId           = fid,
         fillTypeIndex    = crop.fillTypeIndex,
-        fillTypeName     = crop.title,
+        fillTypeName     = (FuturesMarket ~= nil and FuturesMarket.internalName(crop.fillTypeIndex)) or crop.title,
         quantity         = qty,
         lockedPrice      = crop.current,
         deliveryTimeMs   = deliveryTimeMs,
@@ -1518,7 +1527,7 @@ function MdRfPdaGuest.onCancelContract(container)
         -- player or a listen host - sendToServer runs the forfeit inline, and the repaint below
         -- re-reads the contract list, so the deal is already gone by the time the player reads this.
         -- Saying "when the server confirms" there is simply wrong. A dedicated client still waits.
-        local fillName = tostring(c.fillTypeName or fillTypeTitle(c.fillTypeIndex) or "?")
+        local fillName = tostring(contractProductName(c))
         if isServerSession() then
             _ctFeedback = string.format(tr("md_rf_pda_ct_cancelled", "Cancelled: %s. Leave-early fee charged."), fillName)
         else

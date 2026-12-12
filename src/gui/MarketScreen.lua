@@ -1097,7 +1097,7 @@ function MDMMarketScreen:_onContractConfirmed(crop, qty, delivDays, isRealDays, 
     MDMContractRequestEvent.sendToServer(MDMContractRequestEvent.ACTION_CREATE, {
         farmId           = g_localPlayer.farmId,
         fillTypeIndex    = crop.idx,
-        fillTypeName     = crop.title,
+        fillTypeName     = FuturesMarket.internalName(crop.idx) or crop.title,
         quantity         = qty,
         lockedPrice      = crop.current,
         deliveryTimeMs   = deliveryTimeMs,
@@ -1213,7 +1213,7 @@ function MDMMarketScreen:_populateContractCell(index, cell)
     local statusEl   = cell:getDescendantByName("contractStatus")
 
     if cropEl then
-        cropEl:setText(data.fillTypeName or "?")
+        cropEl:setText(FuturesMarket.displayName(data))
     end
     if qtyEl then
         local fmt = g_i18n:getText("mdm_qty_fmt") or "%.0fL"

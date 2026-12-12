@@ -90,3 +90,26 @@
 - [x] Bars: `MD-16-sale_phase_wiring_spec_test.lua` (from `addFillLevelFromTool`), the MD-16 spec's provider cases rebuilt on `fixtures/stockguard_handle_mirror.lua`; battery 12 of 12.
 - [ ] The preview (`_resolveSaleQuote`) stays BASELINE_ONLY until the PREVIEW read context and the Wizard load-value surface exist.
 - [~] In game (owed): the TESTING.md row for this PR; needs StockGuard #75 and SoilFertilizer #1150 for the origin to be known.
+
+## 2026-12-12: a contract keeps its product across save and load (#176)
+
+- [x] `FuturesMarket:createContract` replaces the caller's name with the registry's internal name; both contract screens send it too. `FuturesMarket.displayName` is the one place that turns a contract into text (title by index, stored name when the index is unresolved); the HUD, the market list, the PDA rows, the admin dialog, the settlement messages and the UsedPlus deal name use it.
+- [x] `MarketSerializer.resolveSavedContractFillType` repairs old saves in both restore paths (own XML and the ledger block): internal name, then title in the current language (with or without a "(hint)"), then the saved index when the saved text is not shaped like an internal name and the index is registered.
+- [x] Bar `MD-N2-contract_fill_type_name_spec_test.lua`, battery `tools/test/mutate_md_n2.py`, 16 of 16. `prelude.lua` gains `Utils`, `Mission00` and `FSBaseMission` stubs so a screen file can load.
+- [~] In game (owed): a German-language single-player game, make a contract, save, reload, sell.
+- [ ] Not changed: price rows (already keyed by the registry's name), BetterContracts' own contract names.
+
+## 2026-12-12: a sale fills the oldest contract first, on both paths
+
+- [x] `FuturesMarket:getMatchingContractIds(farmId, fillTypeIndex, now)` returns the matching active ids sorted by number. `FuturesMarket:onCropDelivered` and `Md16FuturesPlan.freeze` both use it (the plan sorted ids as text before).
+- [x] Bar `MD-T10-delivery_order_spec_test.lua`, battery `tools/test/mutate_md_t10.py`, 11 of 11.
+- [~] In game (owed): two contracts for one product, one sale across both.
+- [ ] Open for the maintainers: oldest first (written rule) or nearest deadline first.
+
+## 2026-12-12: contract settlement messages reach every player of the owning farm
+
+- [x] New `MDMContractNoticeEvent` (farm, kind, fill type index and name, delivered, quantity, net amount). `FuturesMarket:_fulfillContract` and `_defaultContract` call `MDMContractNoticeEvent.announce`: the server shows it for its own local player once and broadcasts it with no local-run flag; a client shows it only when its player belongs to the contract's farm. Registered in `modDesc.xml`.
+- [x] Four new texts (`mdm_notice_*`) in all 26 language files, English behind `[EN]` where untranslated. `MD-170` and `MD-16` bars adjusted for the new texts and the event file.
+- [x] Bar `MD-T7-settlement_notice_spec_test.lua` and `notice-keys-check.mjs`, battery `tools/test/mutate_md_t7.py`, 21 of 21.
+- [~] In game (owed, multiplayer): a client's contract defaults and the client sees the amount the server charged.
+- [ ] Not stored: a notice for a farm with no member online.

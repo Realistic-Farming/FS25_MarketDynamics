@@ -131,9 +131,9 @@ function P.apply(futuresMarket, plan)
 end
 
 --- Freeze a plan from the tracker's own current assignments.
--- Preserves the existing iteration semantics and makes no claim about order:
--- `pairs` is not proof of oldest-first, so the contract ids are sorted into a
--- deterministic order before assigning, and no player selector exists.
+-- The matching contracts come from FuturesMarket:getMatchingContractIds, the
+-- same oldest-first (lowest id first) rule onCropDelivered uses, and no player
+-- selector exists.
 -- @param futuresMarket  the live tracker
 -- @param frame { callRef, farmId, fillTypeIndex, paidLitres, now, baselineRate }
 -- @return table|nil plan, string|nil reason
@@ -142,17 +142,9 @@ function P.freeze(futuresMarket, frame)
     if type(frame) ~= "table" or not isAmount(frame.paidLitres) then return nil, "NO_FRAME" end
     if not isFiniteNumber(frame.baselineRate) or frame.baselineRate < 0 then return nil, "NO_BASELINE" end
 
-    local ids = {}
-    for id, contract in pairs(futuresMarket.contracts) do
-        local active = contract.status == "active"
-        local farmMatch = contract.farmId == frame.farmId
-        local typeMatch = contract.fillTypeIndex == frame.fillTypeIndex
-        local timeMatch = (frame.now or 0) >= (contract.deliveryStartTime or 0)
-        if active and farmMatch and typeMatch and timeMatch then
-            ids[#ids + 1] = id
-        end
-    end
-    table.sort(ids, function(a, b) return tostring(a) < tostring(b) end)
+    -- The tracker's own rule (oldest contract first, numeric), not a second one.
+    if type(futuresMarket.getMatchingContractIds) ~= "function" then return nil, "NO_FUTURES" end
+    local ids = futuresMarket:getMatchingContractIds(frame.farmId, frame.fillTypeIndex, frame.now or 0)
 
     local remaining = frame.paidLitres
     local assignments = {}

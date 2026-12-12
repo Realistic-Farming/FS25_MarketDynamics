@@ -1,4 +1,4 @@
---!load: src/MarketSerializer.lua, src/MarketEngine.lua, src/FuturesMarket.lua, src/MDMHUD.lua, src/events/MDMContractSyncEvent.lua, src/gui/MDMContractDialog.lua, src/gui/MDMContractAdminDialog.lua
+--!load: src/MarketSerializer.lua, src/MarketEngine.lua, src/FuturesMarket.lua, src/MDMHUD.lua, src/events/MDMContractSyncEvent.lua, src/events/MDMContractNoticeEvent.lua, src/gui/MDMContractDialog.lua, src/gui/MDMContractAdminDialog.lua
 -- #170 (Mocskos1230): Market Dynamics wrote some money with a fixed "$". A euro player read
 -- "+$1,234 €" in a contract message, and a player on a currency mod (Additional Currencies, HUF)
 -- read the mod's symbol beside an amount the mod never converted. Every amount below now goes
@@ -28,6 +28,11 @@ local EN = {
     mdm_delivered_value   = "Delivered value:  %s  (%d%%)",
     mdm_total_value       = "Total value:  ",
     mdm_summary_total     = "Total:  ",
+    -- The settlement notices (MDMContractNoticeEvent), as translation_en.xml ships them.
+    mdm_notice_fulfilled_plus  = "Contract fulfilled: %s - settled at locked price (+%s)",
+    mdm_notice_fulfilled_minus = "Contract fulfilled: %s - settled at locked price (-%s, market was higher)",
+    mdm_notice_defaulted_plus  = "Contract defaulted: %s - %s L / %s L delivered, settled +%s after penalty",
+    mdm_notice_defaulted_minus = "Contract defaulted: %s - %s L / %s L delivered, charged %s after penalty",
 }
 local RATE = 400
 local FORMATTED = {}
@@ -75,7 +80,7 @@ group("N", function()
     fm2:checkExpiry()                                   -- 600 L short: penalty 600 x 0.5 x 0.2 = 60, charged
     MDMUtil.now = nil
     T.eq("N2 NAMED: the defaulted message carries the charge as the game formats it, with no '$'",
-        tostring(NOTES[2]), "Contract defaulted: WHEAT - 400L/1000L delivered, charged 24000 HUF after penalty")
+        tostring(NOTES[2]), "Contract defaulted: WHEAT - 400 L / 1000 L delivered, charged 24000 HUF after penalty")
 end)
 
 group("H", function()

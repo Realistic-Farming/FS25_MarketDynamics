@@ -358,5 +358,9 @@
 		<text name="md_rf_pda_nc_total_label" text="[EN] Total"/>
 		<text name="md_rf_pda_nc_total_for" text="[EN] for %s L"/>
 		<text name="md_rf_pda_nc_window_unit" text="[EN] Deliver in (%s)"/>
+		<text name="mdm_notice_fulfilled_plus" text="[EN] Contract fulfilled: %s - settled at locked price (+%s)"/>
+		<text name="mdm_notice_fulfilled_minus" text="[EN] Contract fulfilled: %s - settled at locked price (-%s, market was higher)"/>
+		<text name="mdm_notice_defaulted_plus" text="[EN] Contract defaulted: %s - %s L / %s L delivered, settled +%s after penalty"/>
+		<text name="mdm_notice_defaulted_minus" text="[EN] Contract defaulted: %s - %s L / %s L delivered, charged %s after penalty"/>
 </texts>
 </l10n>

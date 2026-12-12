@@ -42,9 +42,38 @@ end
 -- Create a new futures contract.
 -- params = { farmId, fillTypeIndex, fillTypeName, quantity, lockedPrice, deliveryTimeMs }
 -- Returns contractId.
+-- The text to SHOW for a contract's product, on this machine, in this game
+-- language: the registered fill type's title, else the stored name, else "?".
+-- The stored name is the engine's INTERNAL name (it is what a save resolves
+-- through getFillTypeIndexByName), never something to print for a player.
+function FuturesMarket.displayName(contract)
+    if contract == nil then return "?" end
+    if contract.fillTypeIndex ~= nil and g_fillTypeManager ~= nil
+        and g_fillTypeManager.getFillTypeByIndex ~= nil then
+        local ft = g_fillTypeManager:getFillTypeByIndex(contract.fillTypeIndex)
+        if ft ~= nil and type(ft.title) == "string" and ft.title ~= "" then return ft.title end
+    end
+    if type(contract.fillTypeName) == "string" and contract.fillTypeName ~= "" then
+        return contract.fillTypeName
+    end
+    return "?"
+end
+
+-- The internal fill type name for an index, or nil when it is not registered.
+function FuturesMarket.internalName(fillTypeIndex)
+    if fillTypeIndex == nil or g_fillTypeManager == nil
+        or g_fillTypeManager.getFillTypeNameByIndex == nil then return nil end
+    return g_fillTypeManager:getFillTypeNameByIndex(fillTypeIndex)
+end
+
 function FuturesMarket:createContract(params)
     local id = self.nextId
     self.nextId = self.nextId + 1
+
+    -- A save resolves the product by its internal name, so that is what is
+    -- stored. A caller may pass the display title (both contract screens did):
+    -- it is replaced here, where every creation path passes.
+    params.fillTypeName = FuturesMarket.internalName(params.fillTypeIndex) or params.fillTypeName
 
     local now = MDMUtil.getGameTime()
     local contract = {
@@ -152,6 +181,28 @@ function FuturesMarket:checkTimeScaleDrift()
     self._lastKnownTimeScale = ts
 end
 
+-- The ids of the active contracts that a delivery by `farmId` of `fillTypeIndex`
+-- at game time `now` may count toward, OLDEST FIRST. Ids grow by one per contract
+-- (createContract), so oldest is the lowest id; the sort is numeric, so contract 2
+-- comes before contract 10. `pairs` has no order, and a text sort puts 10 before 2.
+-- One rule for the tracker and for the MD-16 plan (Md16FuturesPlan.freeze).
+function FuturesMarket:getMatchingContractIds(farmId, fillTypeIndex, now)
+    local ids = {}
+    for id, contract in pairs(self.contracts) do
+        local timeMatch = (now or 0) >= (contract.deliveryStartTime or 0)
+        if contract.status == "active" and contract.farmId == farmId
+            and contract.fillTypeIndex == fillTypeIndex and timeMatch then
+            ids[#ids + 1] = id
+        end
+    end
+    table.sort(ids, function(a, b)
+        local na, nb = tonumber(a), tonumber(b)
+        if na ~= nil and nb ~= nil then return na < nb end
+        return tostring(a) < tostring(b)
+    end)
+    return ids
+end
+
 -- Called from the SellingStation delivery hook on every accepted crop sale.
 -- Routes liters to all active contracts matching this farm + fillType, oldest first.
 -- Excess liters (beyond what contracts need) are silently ignored — normal selling.
@@ -165,27 +216,22 @@ function FuturesMarket:onCropDelivered(farmId, fillTypeIndex, liters, pricePerLi
         tostring(farmId), tostring(fillTypeIndex), liters, pricePerLiter or 0, tostring(now)))
 
     local foundMatch = false
-    for id, contract in pairs(self.contracts) do
+    for _, id in ipairs(self:getMatchingContractIds(farmId, fillTypeIndex, now)) do
         if remaining <= 0 then break end
-        
-        local timeMatch = now >= (contract.deliveryStartTime or 0)
-        local farmMatch = contract.farmId == farmId
-        local typeMatch = contract.fillTypeIndex == fillTypeIndex
-        local statusMatch = contract.status == "active"
-        
-        if statusMatch and farmMatch and typeMatch and timeMatch then
+        local contract = self.contracts[id]
+        if contract ~= nil then
             foundMatch = true
             local needed   = contract.quantity - contract.delivered
             local applying = math.min(remaining, needed)
-            
+
             MDMLog.debug(string.format("  -> Matching contract #%d: applying %.1fL (needed %.1fL)",
                 id, applying, needed))
-                
+
             self:recordDelivery(id, applying, pricePerLiter)
             remaining = remaining - applying
         end
     end
-    
+
     if not foundMatch then
         MDMLog.debug("  -> No matching active contract found for this delivery.")
     end
@@ -242,19 +288,12 @@ function FuturesMarket:_fulfillContract(id)
     MDMLog.info(string.format("FuturesMarket: contract #%d FULFILLED — locked value $%.2f, received at market $%.2f, settlement $%.2f",
         id, totalTarget, (contract.valueReceived or 0), settlement))
 
-    -- HUD notification (only show to the owning farm's local player)
-    if g_localPlayer and g_localPlayer.farmId == contract.farmId then
-        local amtStr = g_i18n:formatMoney(math.floor(math.abs(settlement) + 0.5), 0, true, false)
-        local msg
-        if settlement >= 0 then
-            msg = string.format("Contract fulfilled: %s - settled at locked price (+%s)",
-                contract.fillTypeName, amtStr)
-        else
-            msg = string.format("Contract fulfilled: %s - settled at locked price (-%s, market was higher)",
-                contract.fillTypeName, amtStr)
-        end
-        g_currentMission:addIngameNotification(FSBaseMission.INGAME_NOTIFICATION_OK, msg)
-    end
+    -- Tell the owning farm's players, on every machine (MDMContractNoticeEvent).
+    MDMContractNoticeEvent.announce({
+        farmId = contract.farmId, kind = MDMContractNoticeEvent.KIND_FULFILLED,
+        fillTypeIndex = contract.fillTypeIndex, fillTypeName = contract.fillTypeName,
+        delivered = contract.delivered, quantity = contract.quantity, net = settlement,
+    })
 
     -- Notify UPIntegration for credit score reporting (report the full contract value).
     UPIntegration.onContractFulfilled(id, contract.farmId, totalTarget)
@@ -321,19 +360,12 @@ function FuturesMarket:_defaultContract(id)
         "FuturesMarket: contract #%d DEFAULTED — delivered settlement $%.2f, penalty -$%.2f, received at market $%.2f, net $%.2f",
         id, deliveredSettlement, penalty, (contract.valueReceived or 0), net))
 
-    -- HUD notification (only show to the owning farm's local player)
-    if g_localPlayer and g_localPlayer.farmId == contract.farmId then
-        local amtStr = g_i18n:formatMoney(math.floor(math.abs(net) + 0.5), 0, true, false)
-        local msg
-        if net >= 0 then
-            msg = string.format("Contract defaulted: %s - %dL/%dL delivered, settled +%s after penalty",
-                contract.fillTypeName, delivered, contract.quantity, amtStr)
-        else
-            msg = string.format("Contract defaulted: %s - %dL/%dL delivered, charged %s after penalty",
-                contract.fillTypeName, delivered, contract.quantity, amtStr)
-        end
-        g_currentMission:addIngameNotification(FSBaseMission.INGAME_NOTIFICATION_CRITICAL, msg)
-    end
+    -- Tell the owning farm's players, on every machine (MDMContractNoticeEvent).
+    MDMContractNoticeEvent.announce({
+        farmId = contract.farmId, kind = MDMContractNoticeEvent.KIND_DEFAULTED,
+        fillTypeIndex = contract.fillTypeIndex, fillTypeName = contract.fillTypeName,
+        delivered = delivered, quantity = contract.quantity, net = net,
+    })
 
     -- Notify UPIntegration for credit score reporting.
     UPIntegration.onContractDefaulted(id, contract.farmId, penalty)
