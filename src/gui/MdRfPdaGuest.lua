@@ -1116,7 +1116,9 @@ local function paintNewContractCard(container)
         elseif mdm == nil or mdm.futuresMarket == nil then
             hint = tr("md_rf_pda_nc_no_market", "Futures market unavailable.")
         else
-            hint = tr("mdm_default_penalty_hint", "Default penalty: 15% on unfulfilled qty")
+            -- The "Default Penalty" setting (futuresPenalty), as the settlement reads it.
+            local rate = tonumber(mdm.settings and mdm.settings.futuresPenalty) or 0.15
+            hint = string.format("%s: %d%%", tr("mdm_default_penalty", "Default Penalty"), math.floor(rate * 100 + 0.5))
         end
     end
     setText(findDescendant(container, "mdNcHint"), hint)
