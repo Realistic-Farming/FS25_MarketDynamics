@@ -5,6 +5,41 @@ MDMSettingsSyncEvent = MDMSettingsSyncEvent or {}
 local MDMSettingsSyncEvent_mt = Class(MDMSettingsSyncEvent, Event)
 InitEventClass(MDMSettingsSyncEvent, "MDMSettingsSyncEvent")
 
+-- Keys of g_MarketDynamics.settings that are one value for the whole server. A received
+-- sync copies only these. The personal keys (player's own HUD, notification and debug
+-- choices) stay as each player set them; the event still carries them on the wire.
+MDMSettingsSyncEvent.SERVER_WIDE_KEYS = {
+    "pricesEnabled", "useRealDays", "futuresPenalty", "eventsEnabled", "eventFrequency",
+    "experimentalSystems", "disabledEvents", "eventCustomFillTypes",
+}
+MDMSettingsSyncEvent.PERSONAL_KEYS = {
+    "showContractHUD", "debugMode", "showEventNotifications", "eventNotificationBanner",
+}
+
+-- Copy the server-wide fields of `received` into the live table `target`. The live table
+-- is never replaced: the F5 panel and other holders keep a reference to it. A key the
+-- received table lacks is left as it is. Table values are copied, so the live table does
+-- not share them with the event (the server broadcasts the same event object on).
+function MDMSettingsSyncEvent.applyServerWide(target, received)
+    if type(target) ~= "table" or type(received) ~= "table" then return end
+    for _, key in ipairs(MDMSettingsSyncEvent.SERVER_WIDE_KEYS) do
+        local value = received[key]
+        if type(value) == "table" then
+            local copy = {}
+            for k, v in pairs(value) do
+                if type(v) == "table" then
+                    local inner = {}
+                    for i, x in pairs(v) do inner[i] = x end
+                    v = inner
+                end
+                copy[k] = v
+            end
+            value = copy
+        end
+        if value ~= nil then target[key] = value end
+    end
+end
+
 function MDMSettingsSyncEvent.emptyNew()
     return Event.new(MDMSettingsSyncEvent_mt)
 end
@@ -127,7 +162,7 @@ function MDMSettingsSyncEvent:run(connection)
         local isMasterUser = masterUserId ~= nil and userId ~= nil and userId == masterUserId
         local isAuthorized = isFarmManager or isMasterUser
         if isAuthorized then
-            g_MarketDynamics.settings = self.settings
+            MDMSettingsSyncEvent.applyServerWide(g_MarketDynamics.settings, self.settings)
             if g_MarketDynamics.marketEngine then
                 g_MarketDynamics.marketEngine.volatilityScale = self.volatilityScale
             end
@@ -141,11 +176,11 @@ function MDMSettingsSyncEvent:run(connection)
         end
     else
         -- Received on client from server
-        g_MarketDynamics.settings = self.settings
+        MDMSettingsSyncEvent.applyServerWide(g_MarketDynamics.settings, self.settings)
         if g_MarketDynamics.marketEngine then
             g_MarketDynamics.marketEngine.volatilityScale = self.volatilityScale
         end
         MDMLog.info("MDMSettingsSyncEvent: client received settings sync from server")
-        MDMLog.debugEnabled = self.settings.debugMode
+        -- debugMode is personal: the logger keeps this player's own choice.
     end
 end
