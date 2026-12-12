@@ -54,6 +54,59 @@ local function resolveSavedFillType(savedName, savedIndex)
     return savedIndex, "legacy"
 end
 MarketSerializer.resolveSavedFillType = resolveSavedFillType
+
+-- A contract saved by an older build carries the DISPLAY TITLE the player saw
+-- ("Sugar Beet", "Zuckerrübe", "Alfalfa (alfalfa hay)"), not the internal name,
+-- so resolveSavedFillType calls it unknown. This repairs those rows only:
+--   1. the saved text as an internal name (what a correct save carries)
+--   2. the saved text as a title in the CURRENT language, with or without a
+--      trailing " (hint)"; a title shared by two products is only accepted when
+--      one of them sits at the saved index
+--   3. a saved text that is not shaped like an internal name (it has a space,
+--      a lower-case letter or a non-ASCII byte, so it is a title from another
+--      language) falls back to the saved index, with a warning
+-- An internal-name-shaped text that is not registered (a removed mod's product)
+-- stays "unknown", exactly as before (D7). Returns index, how, internalName;
+-- how is "name", "title", "index", "legacy" or "unknown".
+local function isInternalNameShape(text)
+    return type(text) == "string" and text:match("^[A-Z0-9_]+$") ~= nil
+end
+
+local function normTitle(text)
+    return (string.lower((tostring(text):gsub("^%s+", ""):gsub("%s+$", ""))))
+end
+
+local function resolveByTitle(savedText, savedIndex)
+    if g_fillTypeManager == nil or g_fillTypeManager.getFillTypes == nil then return nil end
+    local wanted = { normTitle(savedText) }
+    local bare = savedText:gsub("%s*%b()%s*$", "")
+    if bare ~= savedText and bare ~= "" then wanted[#wanted + 1] = normTitle(bare) end
+    for _, want in ipairs(wanted) do
+        local hits = {}
+        for _, ft in ipairs(g_fillTypeManager:getFillTypes()) do
+            if ft ~= nil and ft.index ~= nil and type(ft.title) == "string" and normTitle(ft.title) == want then
+                hits[#hits + 1] = ft.index
+            end
+        end
+        if #hits == 1 then return hits[1] end
+        if #hits > 1 then
+            for _, i in ipairs(hits) do if i == savedIndex then return i end end
+        end
+    end
+    return nil
+end
+
+local function resolveSavedContractFillType(savedName, savedIndex)
+    local index, how = resolveSavedFillType(savedName, savedIndex)
+    if how ~= "unknown" then return index, how, nameOfIndex(index) or savedName end
+    local byTitle = resolveByTitle(savedName, savedIndex)
+    if byTitle ~= nil then return byTitle, "title", nameOfIndex(byTitle) end
+    if savedIndex ~= nil and not isInternalNameShape(savedName) and nameOfIndex(savedIndex) ~= nil then
+        return savedIndex, "index", nameOfIndex(savedIndex)
+    end
+    return nil, "unknown", savedName
+end
+MarketSerializer.resolveSavedContractFillType = resolveSavedContractFillType
 MarketSerializer.nameOfIndex = nameOfIndex
 
 local function logLegacy(where, priceRows, contracts)
@@ -327,8 +380,10 @@ function MarketSerializer:load(coordinator)
 
             local savedIndex = xmlFile:getInt(base .. "#fillTypeIndex")
             local savedName  = xmlFile:getString(base .. "#fillTypeName")
-            local ftIndex, how = resolveSavedFillType(savedName, savedIndex)
-            if how == "unknown" then
+            local ftIndex, how, ftName = resolveSavedContractFillType(savedName, savedIndex)
+            if how == "title" or how == "index" then
+                MDMLog.warn(string.format("MarketSerializer: contract %d saved the display text '%s' as its fill type name (an older build); restored by %s as '%s' (index %s). The next save writes the internal name.", id, tostring(savedName), how == "title" and "title" or "its saved index", tostring(ftName), tostring(ftIndex)))
+            elseif how == "unknown" then
                 -- The contract is the player's money, so it is kept, but with an
                 -- UNRESOLVED index: FuturesMarket matches deliveries by index alone
                 -- (FuturesMarket.lua:173), and the saved index may now belong to
@@ -345,7 +400,7 @@ function MarketSerializer:load(coordinator)
                 id                = id,
                 farmId            = xmlFile:getInt   (base .. "#farmId"),
                 fillTypeIndex     = ftIndex,
-                fillTypeName      = savedName or nameOfIndex(ftIndex),
+                fillTypeName      = ftName or savedName or nameOfIndex(ftIndex),
                 quantity          = xmlFile:getFloat (base .. "#quantity"),
                 lockedPrice       = xmlFile:getFloat (base .. "#lockedPrice"),
                 deliveryTime      = deliveryTime,
@@ -675,8 +730,10 @@ function MarketSerializer:applyTable(coordinator, data)
             local id = c.id
             local deliveryTime = tonumber(c.deliveryTime)
             if id and deliveryTime and deliveryTime > 0 then
-                local ftIndex, how = resolveSavedFillType(c.fillTypeName, c.fillTypeIndex)
-                if how == "unknown" then
+                local ftIndex, how, ftName = resolveSavedContractFillType(c.fillTypeName, c.fillTypeIndex)
+                if how == "title" or how == "index" then
+                    MDMLog.warn(string.format("MarketSerializer.applyTable: contract %s saved the display text '%s' as its fill type name (an older build); restored by %s as '%s' (index %s). The next save writes the internal name.", tostring(id), tostring(c.fillTypeName), how == "title" and "title" or "its saved index", tostring(ftName), tostring(ftIndex)))
+                elseif how == "unknown" then
                     MDMLog.warn(string.format("MarketSerializer.applyTable: contract %s names fill type '%s' which is not registered in this session; kept unresolved (no delivery can match it) until that product is back", tostring(id), tostring(c.fillTypeName)))
                     ftIndex = nil
                 elseif how == "legacy" then
@@ -688,7 +745,7 @@ function MarketSerializer:applyTable(coordinator, data)
                     id                = id,
                     farmId            = c.farmId,
                     fillTypeIndex     = ftIndex,
-                    fillTypeName      = c.fillTypeName or nameOfIndex(ftIndex),
+                    fillTypeName      = ftName or c.fillTypeName or nameOfIndex(ftIndex),
                     quantity          = c.quantity,
                     lockedPrice       = c.lockedPrice,
                     deliveryTime      = deliveryTime,
