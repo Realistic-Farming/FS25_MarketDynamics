@@ -16,7 +16,7 @@ def one(old, new):
     return f
 
 MUTATIONS = [
-    ("T1-farm-clause-removed", EV, one("if farm == nil or params.farmId ~= farm.farmId then", "if farm == nil then"),
+    ("T1-farm-clause-removed", EV, one("if farm == nil or params.farmId ~= farm.farmId or not isManager then", "if farm == nil then"),
      "any member may create for any farm"),
     ("T2-manager-skips-farm-check", EV, one("        if isAdmin then return true end\n        if farm == nil or params.farmId", "        if isAdmin or (farm ~= nil and farm:isUserFarmManager(userId)) then return true end\n        if farm == nil or params.farmId"),
      "a farm manager creates for any farm (the old rule)"),
@@ -38,7 +38,7 @@ MUTATIONS = [
      "a deadline beyond 3650 days is accepted"),
     ("T10-no-wire-limit", EV, one("\n        or due / 1000 > MDMContractRequestEvent.MAX_WIRE_SECONDS then", "\n        then"),
      "a deadline past the Int32 seconds limit is accepted"),
-    ("T11-forfeit-any-manager", EV, one("if contract ~= nil and farm ~= nil and contract.farmId == farm.farmId then return true end", "if farm ~= nil and farm:isUserFarmManager(userId) then return true end"),
+    ("T11-forfeit-any-manager", EV, one("if contract ~= nil and farm ~= nil and contract.farmId == farm.farmId and isManager then return true end", "if farm ~= nil and farm:isUserFarmManager(userId) then return true end"),
      "any farm manager forfeits any contract (the old rule)"),
     ("T12-admin-action-open", EV, one("    if isAdmin then return true end\n    return false, \"admin action \"", "    do return true end\n    return false, \"admin action \""),
      "admin actions open to everyone"),
