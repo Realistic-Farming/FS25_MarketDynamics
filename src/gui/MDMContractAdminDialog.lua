@@ -172,8 +172,12 @@ function MDMContractAdminDialog:_populate()
     if self.admQtyValue      then self.admQtyValue:setText(self:_fmt(c.quantity) .. " L") end
     if self.admPriceValue    then
         -- [#170] Money through the game's money formatter (MDMHUD.money), never a fixed "$".
-        local fmt = g_i18n:getText("mdm_locked_price_fmt") or "Locked price: %s / 1,000L"
-        self.admPriceValue:setText(string.format(fmt, MDMHUD.money((c.lockedPrice or 0) * 1000)))
+        -- The row's own label cell (mdm_admin_price) already says "Locked price:", so the value
+        -- is the amount and the unit only. mdm_locked_price_fmt carries its own label and is for
+        -- the new-contract summary line, which has no label cell.
+        local per = MDMUtil and MDMUtil.getModText and MDMUtil.getModText("mdm_screen_per_1000l")
+        if type(per) ~= "string" or per == "" then per = "/ 1,000L" end
+        self.admPriceValue:setText(MDMHUD.money((c.lockedPrice or 0) * 1000) .. " " .. per)
     end
 
     local delivPct = 0
