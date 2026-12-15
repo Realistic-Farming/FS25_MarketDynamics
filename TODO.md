@@ -91,6 +91,12 @@
 - [ ] The preview (`_resolveSaleQuote`) stays BASELINE_ONLY until the PREVIEW read context and the Wizard load-value surface exist.
 - [~] In game (owed): the TESTING.md row for this PR; needs StockGuard #75 and SoilFertilizer #1150 for the origin to be known.
 
+## 2026-12-12: Contract Details writes "Locked price" once
+
+- [x] `MDMContractAdminDialog:_populate`: the price value cell is `MDMHUD.money(lockedPrice * 1000) .. " " .. unit`; `mdm_locked_price_fmt` keeps one reader, the new-contract summary.
+- [x] Bar `MD-B2-locked_price_label_spec_test.lua`, 10 rows (development fails 6 of them, and row A1 of the currency bar once it expects one label); battery 12 of 12.
+- [~] In game (owed): open Contract Details on an active contract and read the price row.
+- [ ] Not done: the value cell is 270 px wide (`MDMContractAdminDialog.xml:43`); a long amount in a wide currency was not measured.
 ## 2026-12-11: bcManaged kept in the own XML (persistence audit D11)
 
 - [x] `MarketSerializer:save` writes `#bcManaged` for each contract (the loader and the ledger block already carried it). Bar `MD-bcmanaged-own_xml_spec_test.lua` (development fails 4); battery `tools/test/mutate_md_bcmanaged.py`, 13 of 13.
