@@ -91,6 +91,15 @@
 - [ ] The preview (`_resolveSaleQuote`) stays BASELINE_ONLY until the PREVIEW read context and the Wizard load-value surface exist.
 - [~] In game (owed): the TESTING.md row for this PR; needs StockGuard #75 and SoilFertilizer #1150 for the origin to be known.
 
+## 2026-12-12: contract requests are checked on the server
+
+- [x] `MDMContractRequestEvent.authorize` (user check, both transports), `cleanCreateParams` (price, name, quantity, deadline), called from `execute`. `MDMNetworkSyncBridge.onAction` calls the same function instead of its own copy.
+- [x] Bar and battery as in ROADMAP.md.
+- [~] Owed: a multiplayer check with two machines (a client who is not an admin creates a contract for his own farm and it shows the screen price).
+- [ ] Known gap: a member of a farm who is not its manager can still create a very large contract for his own farm and forfeit it at once (the penalty is paid by his own farm). Whether create and forfeit should need the farm manager role is a question for the maintainers.
+- [ ] Known gap: a refused request is logged on the server only, the screen is not told.
+- [ ] Which product name a contract keeps (internal name, titles by index at display) is the fill type name fix (separate PR); this one only bounds the text.
+
 ## 2026-12-12: the new-contract penalty hint shows the penalty setting
 
 - [x] `MDMContractDialog:_updateSummary` and the PDA card's New Contract paint: hint is `mdm_default_penalty` plus the rounded percent of `settings.futuresPenalty` (15% when unset, as `FuturesMarket` does). The setting is synced to clients (`MDMSettingsSyncEvent`), so a client shows the server's value.
