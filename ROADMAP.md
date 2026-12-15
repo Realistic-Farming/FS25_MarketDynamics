@@ -87,6 +87,16 @@
 - [x] A futures contract now stores the engine's internal fill type name (`SUGARBEET`), not the text shown on the screen ("Sugar Beet", "Zuckerrübe"). Before, any product whose title was not its internal name loaded back with no product after a save, so no later sale counted toward it and it defaulted at its deadline. Every contract text now shows the product's title in the player's own language.
 - [x] Contracts saved by an older build with a title in the name field are repaired when the save loads: the title is matched in the current language, else the saved fill type index is used (with a warning in the log). A product that is no longer installed stays unresolved, as before.
 - [~] Not proved: a save and reload in a German-language game (needs an in-game run); the Esc PDA contract form and the HUD were changed by reading the code, not run.
+
+## 2026-12-12: the new-contract penalty hint shows the penalty setting
+
+- [x] The new-contract summary (the contract dialog and the PDA card) always said "Default penalty: 15% on unfulfilled qty", whatever the "Default Penalty" setting (8%, 15% or 25%) was. A default of 8% or 25% was settled at that rate, so the hint was false. The hint now reads "Default Penalty: <setting>%" from the same setting the settlement reads. It uses the existing `mdm_default_penalty` text, so no translation file changed; `mdm_default_penalty_hint` has no reader now and stays in the files.
+- [x] Bar `MD-B6-penalty_hint_spec_test.lua` from the dialog's own `_updateSummary` and the PDA card's own `onNcQty`; battery `mutate_md_b6_penalty_hint.py`, 16 of 16.
+- [~] Not proved: the hint drawn in game. When the UsedPlus integration is present its credit modifier scales the charged rate (`BCIntegration.lua:189`), and the hint shows the setting, not the scaled rate.
+## 2026-12-12: Contract Details writes "Locked price" once
+- [x] The Contract Details dialog read "Locked price:  Locked price: 412 / 1,000L". The row has its own label cell ("Locked price:") and the value cell was filled with the text the new-contract summary uses, which carries its own label. The value cell now holds the amount and the unit ("412 / 1,000L"), the unit from the same text the Market screen uses (`mdm_screen_per_1000l`). The new-contract summary line is unchanged. No translation file changed.
+- [x] Bar `MD-B2-locked_price_label_spec_test.lua` from the dialog's own `_populate` and the contract dialog's `_updateSummary`; battery `mutate_md_b2_locked_label.py`, 12 of 12. The currency bar's row A1 had the doubled text written into its expected value and now expects the single label.
+- [~] Not proved: the dialog drawn in game (GUI text, no harness path to read a drawn element).
 ## 2026-12-11: a reload keeps a contract the base game pays
 
 - [x] A futures contract that the base game's mission system pays stays marked that way after a save and reload from Market Dynamics' own file, so Market Dynamics does not pay or fine it a second time.

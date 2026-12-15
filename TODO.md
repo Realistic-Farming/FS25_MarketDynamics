@@ -98,6 +98,18 @@
 - [x] Bar `MD-N2-contract_fill_type_name_spec_test.lua`, battery `tools/test/mutate_md_n2.py`, 16 of 16. `prelude.lua` gains `Utils`, `Mission00` and `FSBaseMission` stubs so a screen file can load.
 - [~] In game (owed): a German-language single-player game, make a contract, save, reload, sell.
 - [ ] Not changed: price rows (already keyed by the registry's name), BetterContracts' own contract names.
+
+## 2026-12-12: the new-contract penalty hint shows the penalty setting
+
+- [x] `MDMContractDialog:_updateSummary` and the PDA card's New Contract paint: hint is `mdm_default_penalty` plus the rounded percent of `settings.futuresPenalty` (15% when unset, as `FuturesMarket` does). The setting is synced to clients (`MDMSettingsSyncEvent`), so a client shows the server's value.
+- [x] Bar `MD-B6-penalty_hint_spec_test.lua`, 18 rows (development fails all 18: the old text differs even at 15%; the false rows are 8% and 25%); battery 16 of 16.
+- [~] In game (owed): set the penalty to 8%, open the new-contract dialog and the PDA card, read the hint. Multiplayer client after a settings change.
+- [ ] Not done: the rate after the UsedPlus credit modifier; `mdm_default_penalty_hint` is unused and left in all language files.
+## 2026-12-12: Contract Details writes "Locked price" once
+- [x] `MDMContractAdminDialog:_populate`: the price value cell is `MDMHUD.money(lockedPrice * 1000) .. " " .. unit`; `mdm_locked_price_fmt` keeps one reader, the new-contract summary.
+- [x] Bar `MD-B2-locked_price_label_spec_test.lua`, 10 rows (development fails 6 of them, and row A1 of the currency bar once it expects one label); battery 12 of 12.
+- [~] In game (owed): open Contract Details on an active contract and read the price row.
+- [ ] Not done: the value cell is 270 px wide (`MDMContractAdminDialog.xml:43`); a long amount in a wide currency was not measured.
 ## 2026-12-11: bcManaged kept in the own XML (persistence audit D11)
 
 - [x] `MarketSerializer:save` writes `#bcManaged` for each contract (the loader and the ledger block already carried it). Bar `MD-bcmanaged-own_xml_spec_test.lua` (development fails 4); battery `tools/test/mutate_md_bcmanaged.py`, 13 of 13.

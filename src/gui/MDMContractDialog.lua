@@ -353,7 +353,14 @@ function MDMContractDialog:_updateSummary()
         local unit = isRealDays and (g_i18n:getText("mdm_unit_real_days") or "real days") or (g_i18n:getText("mdm_unit_game_days") or "game days")
         self.sumDeadline:setText((g_i18n:getText("mdm_deliver_in") or "Deliver in:   ") .. self.selectedDelivDays .. " " .. unit)
     end
-    if self.sumPenalty  then self.sumPenalty:setText(g_i18n:getText("mdm_default_penalty_hint") or "Default penalty: 15% on unfulfilled qty") end
+    if self.sumPenalty  then
+        -- The rate is the "Default Penalty" setting (futuresPenalty), the same one the settlement
+        -- reads (FuturesMarket); the old fixed text said 15% whatever the setting was.
+        local s = g_MarketDynamics and g_MarketDynamics.settings
+        local rate = (s and tonumber(s.futuresPenalty)) or 0.15
+        local label = g_i18n:getText("mdm_default_penalty") or "Default Penalty"
+        self.sumPenalty:setText(string.format("%s: %d%%", label, math.floor(rate * 100 + 0.5)))
+    end
 
     if self.signalText and crop.base and crop.base > 0 then
         local pct = ((lockedPrice - crop.base) / crop.base) * 100
