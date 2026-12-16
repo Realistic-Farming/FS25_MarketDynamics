@@ -244,7 +244,7 @@ function MDMHUD:drawPanel(contract)
     setTextColor(MDMHUD.C_LABEL[1], MDMHUD.C_LABEL[2], MDMHUD.C_LABEL[3], 1.0)
     renderText(tx, cy - 0.008 * s, 0.009 * s, g_i18n:getText("mdm_screen_col_deadline") .. ":")
     
-    local now = MDMUtil.getGameTime()
+    local now = MDMUtil.getMonotonicTime()
     local remaining = math.max(0, contract.deliveryTime - now)
     local days = math.floor(remaining / (24 * 60 * 60000))
     local hrs = math.floor((remaining % (24 * 60 * 60000)) / (60 * 60000))
