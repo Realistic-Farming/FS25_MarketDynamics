@@ -5,6 +5,41 @@ MDMSettingsSyncEvent = MDMSettingsSyncEvent or {}
 local MDMSettingsSyncEvent_mt = Class(MDMSettingsSyncEvent, Event)
 InitEventClass(MDMSettingsSyncEvent, "MDMSettingsSyncEvent")
 
+-- Keys of g_MarketDynamics.settings that are one value for the whole server. A received
+-- sync copies only these. The personal keys (player's own HUD, notification and debug
+-- choices) stay as each player set them; the event still carries them on the wire.
+MDMSettingsSyncEvent.SERVER_WIDE_KEYS = {
+    "pricesEnabled", "useRealDays", "futuresPenalty", "eventsEnabled", "eventFrequency",
+    "experimentalSystems", "disabledEvents", "eventCustomFillTypes",
+}
+MDMSettingsSyncEvent.PERSONAL_KEYS = {
+    "showContractHUD", "debugMode", "showEventNotifications", "eventNotificationBanner",
+}
+
+-- Copy the server-wide fields of `received` into the live table `target`. The live table
+-- is never replaced: the F5 panel and other holders keep a reference to it. A key the
+-- received table lacks is left as it is. Table values are copied, so the live table does
+-- not share them with the event (the server broadcasts the same event object on).
+function MDMSettingsSyncEvent.applyServerWide(target, received)
+    if type(target) ~= "table" or type(received) ~= "table" then return end
+    for _, key in ipairs(MDMSettingsSyncEvent.SERVER_WIDE_KEYS) do
+        local value = received[key]
+        if type(value) == "table" then
+            local copy = {}
+            for k, v in pairs(value) do
+                if type(v) == "table" then
+                    local inner = {}
+                    for i, x in pairs(v) do inner[i] = x end
+                    v = inner
+                end
+                copy[k] = v
+            end
+            value = copy
+        end
+        if value ~= nil then target[key] = value end
+    end
+end
+
 function MDMSettingsSyncEvent.emptyNew()
     return Event.new(MDMSettingsSyncEvent_mt)
 end
@@ -113,25 +148,49 @@ function MDMSettingsSyncEvent:readStream(streamId, connection)
     self:run(connection)
 end
 
+-- The user id of the sender, or nil when it cannot be read.
+function MDMSettingsSyncEvent.getSenderUserId(connection)
+    local userId
+    pcall(function() userId = g_currentMission.userManager:getUserIdByConnection(connection) end)
+    return userId
+end
+
+-- True for the host's own connection and for a master user (server admin). False when the
+-- user manager cannot answer: a sender that cannot be identified is refused.
+function MDMSettingsSyncEvent.isAdminConnection(connection)
+    if connection == nil then return false end
+    local isAdmin = false
+    local ok, err = pcall(function()
+        if connection:getIsServer() then
+            isAdmin = true
+        else
+            local user = g_currentMission.userManager:getUserByConnection(connection)
+            isAdmin = user ~= nil and user:getIsMasterUser() == true
+        end
+    end)
+    if not ok then
+        -- Say why: a missing engine method would otherwise refuse every admin in silence.
+        MDMLog.warn("MDMSettingsSyncEvent: admin check failed: " .. tostring(err))
+    end
+    return isAdmin
+end
+
 function MDMSettingsSyncEvent:run(connection)
     if not g_MarketDynamics then return end
 
     if g_server ~= nil and connection ~= nil then
         -- Received on server from a client: update local settings and broadcast to all others
-        -- Security: Allow farm managers OR the dedicated-server master user (admin who may not be in a farm)
-        local userId = g_currentMission.userManager:getUserIdByConnection(connection)
-        local farm = userId ~= nil and g_farmManager:getFarmByUserId(userId) or nil
-        local isFarmManager = farm ~= nil and farm:isUserFarmManager(userId)
-        local masterUserId
-        pcall(function() masterUserId = g_currentMission.userManager:getMasterUserId() end)
-        local isMasterUser = masterUserId ~= nil and userId ~= nil and userId == masterUserId
-        local isAuthorized = isFarmManager or isMasterUser
+        -- Security: the settings are one table for the whole server, so only a server admin
+        -- (the master user, or the host's own connection) may change them. A farm manager is
+        -- only the manager of one farm. Same test as FS25_SettingsHub's admin event.
+        local userId = MDMSettingsSyncEvent.getSenderUserId(connection)
+        local isAuthorized = MDMSettingsSyncEvent.isAdminConnection(connection)
         if isAuthorized then
-            g_MarketDynamics.settings = self.settings
+            MDMSettingsSyncEvent.applyServerWide(g_MarketDynamics.settings, self.settings)
             if g_MarketDynamics.marketEngine then
                 g_MarketDynamics.marketEngine.volatilityScale = self.volatilityScale
             end
-            MDMLog.info("MDMSettingsSyncEvent: server received settings update from authorized client (farmManager=" .. tostring(isFarmManager) .. " masterUser=" .. tostring(isMasterUser) .. ")")
+            MDMLog.info("MDMSettingsSyncEvent: server received settings update from authorized client (user " .. tostring(userId) .. ")")
             -- Broadcast to all other clients
             g_server:broadcastEvent(self, false, connection)
         else
@@ -141,11 +200,11 @@ function MDMSettingsSyncEvent:run(connection)
         end
     else
         -- Received on client from server
-        g_MarketDynamics.settings = self.settings
+        MDMSettingsSyncEvent.applyServerWide(g_MarketDynamics.settings, self.settings)
         if g_MarketDynamics.marketEngine then
             g_MarketDynamics.marketEngine.volatilityScale = self.volatilityScale
         end
         MDMLog.info("MDMSettingsSyncEvent: client received settings sync from server")
-        MDMLog.debugEnabled = self.settings.debugMode
+        -- debugMode is personal: the logger keeps this player's own choice.
     end
 end
