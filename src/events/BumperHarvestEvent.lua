@@ -5,7 +5,7 @@
 --   factor = 0.92 - intensity * 0.17   (0.92x at min, 0.75x at max)
 --
 -- Affected crops: wheat, barley, corn, oat, sorghum
--- Duration: 8-15 in-game minutes | Cooldown: 25 in-game minutes | p = 0.10
+-- Duration: 4-8 game months | Cooldown: 12 game months | about 0.2 a year
 --
 -- Author: tison (dev-1)
 
@@ -57,12 +57,12 @@ table.insert(MDM_pendingRegistrations, {
     id             = EVENT_ID,
     nameKey        = "mdm_event_bumper_harvest",
     name           = "Bumper Harvest",
-    probability    = 0.10,
+    ratePerYear    = 0.2,    -- expected starts per game year
     minIntensity   = 0.2,
     maxIntensity   = 1.0,
-    cooldownMs     = 25 * 60 * 1000,
-    minDurationMs  = 8  * 60 * 1000,   -- 8-15 in-game minutes
-    maxDurationMs  = 15 * 60 * 1000,
+    cooldownMonths = 12,
+    minDurationMonths = 4,   -- game months, any days-per-month setting
+    maxDurationMonths = 8,
     onFire         = onFire,
     onExpire       = onExpire,
 })
