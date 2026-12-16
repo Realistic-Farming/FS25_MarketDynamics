@@ -91,6 +91,11 @@
 - [ ] The preview (`_resolveSaleQuote`) stays BASELINE_ONLY until the PREVIEW read context and the Wizard load-value surface exist.
 - [~] In game (owed): the TESTING.md row for this PR; needs StockGuard #75 and SoilFertilizer #1150 for the origin to be known.
 
+## 2026-12-12: server guards on UsedPlus calls and settlement work
+
+- [x] Nine guards in `UPIntegration.lua` and `FuturesMarket.lua` now `g_server == nil`; `sendToClients` added to the two BC-managed settlement branches. Bar `MD-Tn-up_server_guard_spec_test.lua`; battery `tools/test/mutate_md_tn_up_guard.py`; `MD-170` stub gets a `g_server`.
+- [ ] Not changed: `BCIntegration._onMissionFinish` on clients, `AdminCommands.lua:187`, `durationHours` unit.
+
 ## 2026-12-12: contract requests are checked on the server
 
 - [x] `MDMContractRequestEvent.authorize` (user check, both transports), `cleanCreateParams` (price, name, quantity, deadline), called from `execute`. `MDMNetworkSyncBridge.onAction` calls the same function instead of its own copy.
