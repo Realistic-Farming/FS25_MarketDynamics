@@ -122,3 +122,15 @@
 - [x] `MarketSerializer:save` writes `#bcManaged` for each contract (the loader and the ledger block already carried it). Bar `MD-bcmanaged-own_xml_spec_test.lua` (development fails 4); battery `tools/test/mutate_md_bcmanaged.py`, 13 of 13.
 - [ ] Not changed here: the legacy event config migration ordering and the career-save hook question from the same audit row.
 - [~] In game (not run).
+
+## 2026-12-10: world events run on the game calendar (proposal #178, MD-A1)
+
+- [x] `WorldEventSystem:stepDays(n)`, `_syncPeriodLength`, descriptor fields `ratePerYear`, `cooldownMonths`, `minDurationMonths`, `maxDurationMonths` (old fields still work); the ten event files carry the new values; `_advanceEventDays` replaces the 5 minute event phase; default model draws on `DAY_CHANGED`; event expiry reads the monotonic deadline on both models.
+- [~] Owed: in-game check; FarmTablet remaining-time display (other mod); decision 3 (Rare = 0.15), decision 6 (reload re-roll), maize names (MD-A3), stack bound (MD-A2), price tick (MD-A4).
+- [ ] Third-party events with the old fields keep minute durations until their authors move to the month fields.
+
+## 2026-12-12: world events name maize MAIZE, not corn (MD-A3)
+
+- [x] The four crop lists name `maize` / `MAIZE`; `MDMEventConfig.hasBuiltInModifier` makes `applyExtra` and Trade Disruption's custom crops skip a fill type the event already holds.
+- [~] Owed: in-game check; Biofuel Initiative maize question.
+- [ ] The events can now stack on maize (Drought with Livestock Boom up to 1.35 x 1.40) with no cap (stack bound, MD-A2).
