@@ -89,6 +89,14 @@
 - [~] Not proved: in game, multiplayer, FarmTablet's minute display of a months-long event, UsedPlus reading of the duration.
 - Draft until the decisions on the proposal are made.
 
+## 2026-12-12: the server decides who may act on a contract and what a new contract says
+
+- [x] A request to create a futures contract is no longer taken as sent. The server checks the farm (a player creates for his own farm only; being the manager of one farm gave a right on every farm before), takes the locked price from its own quote instead of the price the client sends, bounds the product name to 64 characters and refuses a product that is not a registered fill type, and refuses a quantity that is not in (0, 100,000,000] litres and a deadline that is not later than now, or is more than 3650 days away (times the server time scale for real-day contracts), or does not fit the Int32 seconds of the wire.
+- [x] A forfeit is an owner action again: a member of the contract's farm or an admin. The manager of another farm can no longer forfeit a contract by its id.
+- [x] One check (`MDMContractRequestEvent.authorize`) serves the own event and the NetworkSync handler; the parameter cleaning is in `execute`, so the host and single player path gets it too. A connection with no user is refused. The BetterContracts entry (`BCIntegration.onBCContractCreated`, called by another mod's code, not by a player request) is not changed.
+- [x] Bar `MD-T1-contract_request_trust_spec_test.lua` through the own event and the NetworkSync handler; battery `tools/test/mutate_md_t1_contract_trust.py`.
+- [~] Not proved: a multiplayer session with two machines (see the pull request for the in-game test).
+
 ## 2026-12-12: the new-contract penalty hint shows the penalty setting
 
 - [x] The new-contract summary (the contract dialog and the PDA card) always said "Default penalty: 15% on unfulfilled qty", whatever the "Default Penalty" setting (8%, 15% or 25%) was. A default of 8% or 25% was settled at that rate, so the hint was false. The hint now reads "Default Penalty: <setting>%" from the same setting the settlement reads. It uses the existing `mdm_default_penalty` text, so no translation file changed; `mdm_default_penalty_hint` has no reader now and stays in the files.
@@ -110,3 +118,4 @@
 - [x] Tests: `MD-E8-rare_frequency_spec_test.lua` (25 rows; 7 fail before the change); battery `mutate_md_e8_rare_frequency.cjs`, 14 of 14 killed.
 - [~] Not proved: in game. Open for the maintainers: Rare at 0.4 or at 0.5 (proposal #178, decision 3).
 - Draft: stacked on #179 and #180.
+
