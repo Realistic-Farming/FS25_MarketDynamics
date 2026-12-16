@@ -129,7 +129,7 @@ function UPIntegration.reregisterActiveContracts(contracts)
             local upDealId = getAPI().registerExternalDeal(
                 MOD_NAME, contract.id, contract.farmId, {
                     dealType       = "futures",
-                    itemName       = contract.fillTypeName .. " Futures Contract",
+                    itemName       = FuturesMarket.displayName(contract) .. " Futures Contract",
                     originalAmount = contract.quantity * contract.lockedPrice,
                     monthlyPayment = 0,
                 })
@@ -158,7 +158,7 @@ function UPIntegration.onContractCreated(contractId, farmId, params)
     local upDealId = getAPI().registerExternalDeal(
         MOD_NAME, contractId, farmId, {
             dealType       = "futures",
-            itemName       = params.fillTypeName .. " Futures Contract",
+            itemName       = FuturesMarket.displayName(params) .. " Futures Contract",
             originalAmount = params.quantity * params.lockedPrice,
             monthlyPayment = 0,
         })
