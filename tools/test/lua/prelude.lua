@@ -101,6 +101,13 @@ g_fillTypeManager = nil
 g_fruitTypeManager = nil
 g_modManager = nil
 
+-- GUI hook points a screen file touches while it loads (MarketScreen.lua appends
+-- to three mission functions at file scope). Only what load needs.
+Utils = Utils or { appendedFunction = function(old, new) return new end,
+                   getFilename = function(name) return name end }
+Mission00 = Mission00 or {}
+FSBaseMission = FSBaseMission or {}
+
 -- ── tiny test framework ────────────────────────────────────
 -- Results are emitted as ##TEST_ lines that run-tests.mjs parses out of stdout, so
 -- ordinary log noise (MDMLog.print, etc.) is ignored.

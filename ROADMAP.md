@@ -108,3 +108,19 @@
 - [x] A futures contract that the base game's mission system pays stays marked that way after a save and reload from Market Dynamics' own file, so Market Dynamics does not pay or fine it a second time.
 - [x] Tests: `MD-bcmanaged-own_xml_spec_test.lua` (development fails 4), battery 13 of 13.
 - [~] Not proved: in game.
+
+## 2026-12-12: a contract keeps its product across save and load (#176)
+
+- [x] A futures contract now stores the engine's internal fill type name (`SUGARBEET`), not the text shown on the screen ("Sugar Beet", "Zuckerrübe"). Before, any product whose title was not its internal name loaded back with no product after a save, so no later sale counted toward it and it defaulted at its deadline. Every contract text now shows the product's title in the player's own language.
+- [x] Contracts saved by an older build with a title in the name field are repaired when the save loads: the title is matched in the current language, else the saved fill type index is used (with a warning in the log). A product that is no longer installed stays unresolved, as before.
+- [~] Not proved: a save and reload in a German-language game (needs an in-game run); the Esc PDA contract form and the HUD were changed by reading the code, not run.
+
+## 2026-12-12: a sale fills the oldest contract first, on both paths
+
+- [x] When a farm has two or more active contracts for the same product, a sale now always fills the oldest one first (the lowest contract number). Before, the order followed the table layout, so the older contract could default at its deadline while a newer one was full, and the Market Dynamics organic-premium path split the same sale a third way (contract 10 before contract 2).
+- Not here: filling the contract with the nearest deadline first; the written rule is oldest first, and a change is the maintainers' call.
+
+## 2026-12-12: contract settlement messages reach every player of the owning farm
+
+- [x] When a futures contract is fulfilled or defaulted, the players of the farm that owns it now see the message with the amount the server booked, on a dedicated server and on a client as well. Before, the message was shown with the server machine's own player only: nobody on a dedicated server, only the host (for his own farm) on a listen server, never a client. The text is in the player's own language (new texts in all 26 language files, English where there is no translation yet) and names the product by its title in that language.
+- Not here: a farm with no member online at settlement time sees no message (the contract list shows the settled status at the next join); contracts managed by BetterContracts show no Market Dynamics message, as before.
