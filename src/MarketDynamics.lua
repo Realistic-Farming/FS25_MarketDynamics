@@ -87,11 +87,10 @@ function MarketDynamics.new(modDir, modName)
     self._clockOffset     = nil   -- legacyNow - monoNow; reprojects public fields on change
     self.quoteDirty       = false -- pending final-quote publication (stack changes, hour steps)
     self.displayDirty     = false -- pending display publication (offset reprojection, expiry)
-    -- Event opportunity phase (reference contract C): fractional accumulator
-    -- over 300000 * daysPerPeriod ms; one roll per accumulated whole interval.
-    self.eventPhaseObservedMs = 0
-    self.eventPhaseDays       = nil
-    self.eventPhase           = 0
+    -- Event schedule cursor: the last monotonic game day whose start-of-event
+    -- draw was made. Events start from one draw per game day crossed (hazard per
+    -- game year, so the same at any days per month); never raw dt.
+    self.eventDay             = nil
     -- Calendar source latch: "timeguard" | "native" | "poll".
     self.calendarSource   = nil
     self._calendarLatched = false
@@ -374,7 +373,7 @@ end
 function MarketDynamics:_updateIncumbent(dt)
     if g_server == nil then return end
     self.marketEngine:update(dt)     -- intraday and daily price ticks
-    self.worldEvents:update(dt)      -- event expiry and probability rolls
+    self.worldEvents:update(dt)      -- event expiry (new events start on the day change)
     self:_flushPublications()
 end
 
@@ -389,8 +388,8 @@ end
 --   2. observation admission: crossed farming hours → one quote step with
 --      n = crossed hours; newly observed farming day → seasonal base refresh +
 --      one endpoint-day history sample (reference contract C);
---   3. event opportunity phase: one roll per accumulated whole interval,
---      period-length transition resets the phase (reference contract C);
+--   3. event schedule: one draw over the game days crossed since the last one
+--      (reference contract C);
 --   4. canonical expiry of active events (absolute comparison, jump-safe);
 --   5. flush of pending publications (quote + display).
 -- Idempotent: duplicate or out-of-order observations are inert.
@@ -415,8 +414,8 @@ function MarketDynamics:_reconcile()
     -- 2. Observation admission (quote steps, base refresh, history).
     self:_observeCalendar(monoNow)
 
-    -- 3. Event opportunity phase.
-    self:_advanceEventPhase(monoNow)
+    -- 3. Event schedule.
+    self:_advanceEventDays(monoNow)
 
     -- 4. Canonical expiry.
     if self.worldEvents:expireDue(monoNow) > 0 then
@@ -471,27 +470,23 @@ function MarketDynamics:_observeCalendar(monotonicMs)
     return true
 end
 
--- Event opportunity phase (reference contract C). Phase accumulates
--- (monoNow - observed) / (300000 * daysPerPeriod); each whole interval grants
--- one roll at the current endpoint. A period-length transition resets the
--- phase without granting a roll; a rewind keeps the high-water.
-function MarketDynamics:_advanceEventPhase(monoNow)
-    local env  = g_currentMission and g_currentMission.environment
-    local days = (env and env.daysPerPeriod) or 30
-    if days ~= self.eventPhaseDays then
-        self.eventPhaseObservedMs = math.max(self.eventPhaseObservedMs or monoNow, monoNow)
-        self.eventPhaseDays = days
-        self.eventPhase = 0
+-- Event schedule (reference contract C). The first valid observation only
+-- anchors the cursor. Each later new monotonic game day grants one draw over
+-- the days crossed (a sleep or a time skip crosses several), at the chance
+-- 1 - exp(-hazard x days): the hazard is per game year, so a year holds the same
+-- events at 1 or 28 days per month and at any time scale. A days-per-month
+-- change does not touch the cursor (the monotonic day does not jump); a rewind
+-- keeps the high-water.
+function MarketDynamics:_advanceEventDays(monoNow)
+    local day = math.floor(monoNow / 86400000)
+    if self.eventDay == nil then
+        self.eventDay = day
         return
     end
-    if monoNow <= (self.eventPhaseObservedMs or monoNow) then return end
-    local total = self.eventPhase + (monoNow - self.eventPhaseObservedMs) / (300000 * days)
-    local due = math.floor(total)
-    self.eventPhaseObservedMs = monoNow
-    self.eventPhase = total - due
-    if due > 0 then
-        self.worldEvents:rollOpportunity()
-    end
+    if day <= self.eventDay then return end
+    local crossed = day - self.eventDay
+    self.eventDay = day
+    self.worldEvents:stepDays(crossed)
 end
 
 -- Flush pending publications (reference contract G). Flags are cleared BEFORE
@@ -595,6 +590,7 @@ function MarketDynamics:_onIncumbentDayChanged()
     if self.economicModel ~= "incumbent" then return end
     self.marketEngine:onDayChanged()
     self.rweIntegration:onIncumbentDay()
+    self.worldEvents:stepDays(1)     -- one draw per game day (hazard per game year)
 end
 
 function MarketDynamics:_onNativeDayChanged()
@@ -667,8 +663,9 @@ function MarketDynamics:delete()
         tg:unsubscribeTick("hour", "MDM-calendar")
         tg:unsubscribeTick("day",  "MDM-calendar")
     elseif self.calendarSource == "native" and g_messageCenter ~= nil then
-        g_messageCenter:unsubscribe(MessageType.HOUR_CHANGED, self._onNativeHourChanged, self)
-        g_messageCenter:unsubscribe(MessageType.DAY_CHANGED,  self._onNativeDayChanged,  self)
+        -- (messageType, callbackTarget, callback): the engine matches on the target.
+        g_messageCenter:unsubscribe(MessageType.HOUR_CHANGED, self, self._onNativeHourChanged)
+        g_messageCenter:unsubscribe(MessageType.DAY_CHANGED,  self, self._onNativeDayChanged)
     end
     -- The engine's order is (messageType, callbackTarget, callback), MessageCenter.lua:53.
     if self._incumbentDayLatched and g_messageCenter ~= nil then

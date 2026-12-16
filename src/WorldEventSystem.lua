@@ -8,18 +8,30 @@
 -- Event descriptor shape:
 --   id            string   unique identifier (e.g. "drought")
 --   name          string   human-readable name (shown in HUD/console)
---   probability   number   0-1 chance of firing per CHECK_INTERVAL tick
+--   ratePerYear   number   expected starts per game year while the event is free
 --   minIntensity  number   0-1 lower bound for intensity roll
 --   maxIntensity  number   0-1 upper bound for intensity roll
---   cooldownMs    number   minimum gap between firings of this event (ms)
---   minDurationMs number   minimum active duration (ms)
---   maxDurationMs number   maximum active duration (ms)
+--   cooldownMonths     number   minimum gap between starts of this event (game months)
+--   minDurationMonths  number   minimum active duration (game months)
+--   maxDurationMonths  number   maximum active duration (game months)
+--
+--   Every rate is per calendar unit of game time, so a game year holds the same
+--   events at 1 day or at 28 days per month, at any time scale. Nothing here runs
+--   on real milliseconds. Time Guard is not needed: the month length is read from
+--   the environment (daysPerPeriod) with or without it.
+--
+--   Older descriptors (third-party events written to EVENTS_API.md) keep working:
+--   probability (chance per 5 game minutes x days per month), cooldownMs,
+--   minDurationMs and maxDurationMs (in-game ms, scaled by days per month). Their
+--   expected starts per game month are unchanged, but they are drawn once per game
+--   day, at most one new event per day.
 --   onFire(intensity)    function   called when event fires
 --   onExpire(intensity)  function   called when event expires
 --
 -- Public API:
 --   registerEvent(event)              — add an event descriptor to the registry
---   update(dt)                        — advance timer, expire events, roll for new ones
+--   stepDays(n)                       — n game days passed: roll for new events (server)
+--   update(dt)                        — expire events whose deadline has passed
 --   getActiveEvents()                 — list of active event summaries for GUI
 --   forceFireEvent(id, intensity)     — fire immediately (admin/testing)
 --   forceExpireEvent(id)              — expire immediately (admin/testing)
@@ -29,8 +41,58 @@
 WorldEventSystem = WorldEventSystem or {}
 WorldEventSystem.__index = WorldEventSystem
 
-local CHECK_INTERVAL_MS = 5 * 60 * 1000   -- check for new events every 5 in-game minutes
-local MIN_COOLDOWN_MS   = 20 * 60 * 1000  -- fallback if event descriptor omits cooldownMs
+local DAY_MS            = 24 * 60 * 60 * 1000.0  -- float: a 28 day month stays exact in a 32-bit-integer Lua 5.3 too
+local LEGACY_TICK_MS    = 5 * 60 * 1000   -- the old roll: every 5 game minutes x days per month
+local MIN_COOLDOWN_MS   = 20 * 60 * 1000  -- fallback if a legacy descriptor omits cooldownMs
+local DEFAULT_RATE_PER_YEAR = 0.1         -- fallback if a descriptor has no rate at all
+
+-- Months in a game year: the engine's constant, 12 on every map.
+local function periodsInYear()
+    if Environment ~= nil and type(Environment.PERIODS_IN_YEAR) == "number" and Environment.PERIODS_IN_YEAR > 0 then
+        return Environment.PERIODS_IN_YEAR
+    end
+    return 12
+end
+
+-- Game milliseconds in one month on the current map setting.
+local function monthMs()
+    return MDMUtil.getDaysPerMonth() * DAY_MS
+end
+
+-- Expected starts per game day for a descriptor (the hazard rate, not a chance).
+function WorldEventSystem.getHazardPerDay(event)
+    local days = MDMUtil.getDaysPerMonth()
+    if type(event.ratePerYear) == "number" then
+        return math.max(0, event.ratePerYear) / (periodsInYear() * days)
+    end
+    if type(event.probability) == "number" then
+        -- Legacy: chance p every LEGACY_TICK_MS x days per month of game time.
+        local p = math.min(math.max(event.probability, 0), 0.999999)
+        local ticksPerDay = DAY_MS / (LEGACY_TICK_MS * days)
+        return -math.log(1 - p) * ticksPerDay
+    end
+    return DEFAULT_RATE_PER_YEAR / (periodsInYear() * days)
+end
+
+-- Duration range of a descriptor in game milliseconds, at the current month length.
+function WorldEventSystem.getDurationRangeMs(event)
+    if event.minDurationMonths ~= nil or event.maxDurationMonths ~= nil then
+        local lo = event.minDurationMonths or event.maxDurationMonths
+        local hi = event.maxDurationMonths or event.minDurationMonths
+        return lo * monthMs(), math.max(lo, hi) * monthMs()
+    end
+    local scale = MDMUtil.getMonthLengthScale()
+    return (event.minDurationMs or (5 * 60 * 1000)) * scale,
+           (event.maxDurationMs or (15 * 60 * 1000)) * scale
+end
+
+-- Minimum gap between two starts of a descriptor, in game milliseconds.
+function WorldEventSystem.getCooldownMs(event)
+    if event.cooldownMonths ~= nil then
+        return event.cooldownMonths * monthMs()
+    end
+    return (event.cooldownMs or MIN_COOLDOWN_MS) * MDMUtil.getMonthLengthScale()
+end
 
 function WorldEventSystem.new()
     local self = setmetatable({}, WorldEventSystem)
@@ -39,7 +101,6 @@ function WorldEventSystem.new()
     self.registry = {}
     -- { [id] = { event, endsAt, intensity } }  — currently active events
     self.active        = {}
-    self.timer         = 0
     self.isInitialized = false
 
     MDMLog.info("WorldEventSystem initialized")
@@ -114,6 +175,7 @@ end
 -- number of events removed.
 function WorldEventSystem:expireDue(monotonicNow)
     if g_server == nil then return 0 end
+    self:_syncPeriodLength(monotonicNow, MDMUtil.getGameTime())  -- rescale before judging deadlines
     local removed = 0
     for id, active in pairs(self.active) do
         if active.endsAtMonotonicMs and monotonicNow >= active.endsAtMonotonicMs then
@@ -124,16 +186,47 @@ function WorldEventSystem:expireDue(monotonicNow)
     return removed
 end
 
--- Roll at most one event opportunity at the current endpoint. The coordinator
--- owns the phase accounting (eventPhase in the calendar block); this only
--- performs the single current roll using existing eligibility and original
--- probabilities. When events are disabled, no roll happens and no backlog is
--- released on re-enable.
-function WorldEventSystem:rollOpportunity()
+-- n game days have passed (n >= 1; a sleep or a time skip passes several at once).
+-- The coordinator owns the day cursor (a monotonic day on the calendar path, the
+-- engine's DAY_CHANGED on the incumbent path); this performs one draw per free
+-- event over those n days, with the chance 1 - exp(-hazard x n), and starts at
+-- most one event. When events are disabled no draw happens and no backlog is
+-- released on re-enable. Pure clients never roll.
+function WorldEventSystem:stepDays(n)
     if g_server == nil then return end
+    if type(n) ~= "number" or n ~= n or n < 1 then return end
     local settings = g_MarketDynamics and g_MarketDynamics.settings
+    self:_syncPeriodLength(MDMUtil.getMonotonicTime(), MDMUtil.getGameTime())
     if not settings or settings.eventsEnabled == false then return end
-    self:_rollForEvents()
+    self:_rollForEvents(n)
+end
+
+-- The engine changes days per month at a season start and re-maps currentDay, but
+-- currentMonotonicDay does not jump. An event's life and a kind's cooldown are in game
+-- months, so when the month length changes the remaining life and the time since the
+-- last start are scaled by new/old days per month: a 10 month drought stays 10 months,
+-- not 28 times longer or shorter. Deadlines live on the monotonic clock; a restored
+-- default-model event gets its canonical deadline here from the public one. Server only.
+function WorldEventSystem:_syncPeriodLength(monoNow, legacyNow)
+    local dpp = MDMUtil.getDaysPerMonth()
+    local prev = self._daysPerMonth
+    self._daysPerMonth = dpp
+    for _, active in pairs(self.active) do
+        if active.endsAtMonotonicMs == nil then
+            active.endsAtMonotonicMs = monoNow + (active.endsAt - legacyNow)
+        end
+    end
+    if prev == nil or prev == dpp then return end
+    local ratio = dpp / prev
+    for _, active in pairs(self.active) do
+        active.endsAtMonotonicMs = monoNow + (active.endsAtMonotonicMs - monoNow) * ratio
+    end
+    for _, event in pairs(self.registry) do
+        if event.lastFiredMonotonicMs then
+            event.lastFiredMonotonicMs = monoNow - (monoNow - event.lastFiredMonotonicMs) * ratio
+        end
+    end
+    self:reprojectPublic(monoNow, legacyNow)
 end
 
 -- Reproject public endsAt/lastFiredAt from the canonical fields using the
@@ -154,37 +247,19 @@ function WorldEventSystem:reprojectPublic(monotonicNow, legacyNow)
     end
 end
 
--- Advance the event tick timer, expire any events past their endsAt, and
--- probabilistically roll for new events when CHECK_INTERVAL elapses.
--- dt is in-game milliseconds.
+-- Expire any events past their end time (monotonic deadline) and publish the change. New events are
+-- not rolled here: they start from stepDays, once per game day.
 function WorldEventSystem:update(dt)
     if g_server == nil then return end
 
-    self.timer = self.timer + dt
     local changed = false
-
-    -- Tick active events — expire any that have passed their end time
-    local now = MDMUtil.getGameTime()
+    local monoNow, legacyNow = MDMUtil.getMonotonicTime(), MDMUtil.getGameTime()
+    self:_syncPeriodLength(monoNow, legacyNow)
+    self:reprojectPublic(monoNow, legacyNow)
     for id, active in pairs(self.active) do
-        if now >= active.endsAt then
+        if monoNow >= active.endsAtMonotonicMs then
             self:_expireEvent(id)
             changed = true
-        end
-    end
-
-    -- Probabilistic event roll on a day-length-scaled interval, so per-month
-    -- event density stays stable regardless of the days/month setting.
-    local checkInterval = CHECK_INTERVAL_MS * MDMUtil.getMonthLengthScale()
-    if self.timer >= checkInterval then
-        self.timer = 0
-        local settings = g_MarketDynamics and g_MarketDynamics.settings
-        if not settings or settings.eventsEnabled ~= false then
-            local preCount = 0
-            for _ in pairs(self.active) do preCount = preCount + 1 end
-            self:_rollForEvents()
-            local postCount = 0
-            for _ in pairs(self.active) do postCount = postCount + 1 end
-            if preCount ~= postCount then changed = true end
         end
     end
 
@@ -230,14 +305,12 @@ function WorldEventSystem:forceFireEvent(id, intensity)
     intensity = math.max(0, math.min(1, intensity or 1.0))
     local legacyNow = MDMUtil.getGameTime()
     local monoNow   = MDMUtil.getMonotonicTime()
-    local scale  = MDMUtil.getMonthLengthScale()
-    local minDur = (event.minDurationMs or (5  * 60 * 1000)) * scale
-    local maxDur = (event.maxDurationMs or (15 * 60 * 1000)) * scale
+    local minDur, maxDur = WorldEventSystem.getDurationRangeMs(event)
     local duration = minDur + math.random() * (maxDur - minDur)
 
     event.lastFiredAt = legacyNow
     event.lastFiredMonotonicMs = monoNow
-    event.cooldownUntilMonotonicMs = monoNow + (event.cooldownMs or MIN_COOLDOWN_MS) * scale
+    event.cooldownUntilMonotonicMs = monoNow + WorldEventSystem.getCooldownMs(event)
     self.active[id] = {
         event = event,
         endsAt = legacyNow + duration,
@@ -279,22 +352,22 @@ end
 -- Private
 -- ---------------------------------------------------------------------------
 
--- Iterate all registered events and roll each one for firing.
+-- Iterate all registered events and roll each one for firing over `days` game days.
 -- An event is eligible if: not disabled, not currently active, and cooldown has elapsed.
 -- Cooldown uses the canonical monotonic clock; never-fired is a missing record.
-function WorldEventSystem:_rollForEvents()
+function WorldEventSystem:_rollForEvents(days)
+    days = days or 1
     local monoNow   = MDMUtil.getMonotonicTime()
     local settings  = g_MarketDynamics and g_MarketDynamics.settings
     local freqScale = (settings and settings.eventFrequency) or 1.0
     local disabled  = settings and settings.disabledEvents
-    local scale     = MDMUtil.getMonthLengthScale()
 
-    -- Cap at one new event per check to prevent event storms.
+    -- Cap at one new event per step to prevent event storms.
     -- Shuffle registry order so no single event is systematically favored.
     local eligible = {}
     for id, event in pairs(self.registry) do
         if not (disabled and disabled[id]) and not self.active[id] then
-            local cooldown = (event.cooldownMs or MIN_COOLDOWN_MS) * scale
+            local cooldown = WorldEventSystem.getCooldownMs(event)
             local lastFired = event.lastFiredMonotonicMs
             if lastFired == nil then
                 -- Legacy fallback (incumbent path / v2 restore): the public
@@ -315,7 +388,8 @@ function WorldEventSystem:_rollForEvents()
         eligible[i], eligible[j] = eligible[j], eligible[i]
     end
     for _, event in ipairs(eligible) do
-        if math.random() < (event.probability * freqScale) then
+        local chance = 1 - math.exp(-WorldEventSystem.getHazardPerDay(event) * freqScale * days)
+        if math.random() < chance then
             self:_fireEvent(event, monoNow)
             break
         end
@@ -326,15 +400,13 @@ end
 -- Sets both the canonical monotonic deadline and the public legacy projection.
 function WorldEventSystem:_fireEvent(event, monoNow)
     local intensity = event.minIntensity + math.random() * (event.maxIntensity - event.minIntensity)
-    local scale     = MDMUtil.getMonthLengthScale()
-    local minDur    = (event.minDurationMs or (5  * 60 * 1000)) * scale
-    local maxDur    = (event.maxDurationMs or (15 * 60 * 1000)) * scale
+    local minDur, maxDur = WorldEventSystem.getDurationRangeMs(event)
     local duration  = minDur + math.random() * (maxDur - minDur)
     local legacyNow = MDMUtil.getGameTime()
 
     event.lastFiredAt = legacyNow
     event.lastFiredMonotonicMs = monoNow
-    event.cooldownUntilMonotonicMs = monoNow + (event.cooldownMs or MIN_COOLDOWN_MS) * scale
+    event.cooldownUntilMonotonicMs = monoNow + WorldEventSystem.getCooldownMs(event)
     self.active[event.id] = {
         event = event,
         endsAt = legacyNow + duration,
