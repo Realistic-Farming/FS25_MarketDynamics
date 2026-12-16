@@ -41,8 +41,8 @@ local function farm(id, managers)
     return { farmId = id, isUserFarmManager = function(_s, uid) return managers[uid] == true end }
 end
 local farms = { [2] = farm(2, { [1] = true }), [3] = farm(3, { [3] = true }), [1] = farm(1, {}) }
-local userFarm = { [1] = 2, [2] = 2, [3] = 3, [9] = 1 }   -- userId -> farmId
--- 1 manager of farm 2, 2 plain member of farm 2, 3 manager of farm 3, 9 server admin
+local userFarm = { [1] = 2, [2] = 2, [3] = 3, [4] = 3, [9] = 1 }   -- userId -> farmId
+-- 1 manager of farm 2, 2 plain member of farm 2, 3 manager of farm 3, 4 plain member of farm 3, 9 server admin
 local users = {}
 for uid in pairs(userFarm) do users[uid] = { getIsMasterUser = function() return uid == 9 end } end
 g_farmManager = {
@@ -117,9 +117,12 @@ for _, tname in ipairs({ "event", "networksync" }) do
     local send = transports[tname]
     local function t(name) return tname .. ": " .. name end
 
-    -- the farm member and the admin keep working
+    -- the farm manager and the admin keep working; a plain member does not create
+    reset(); send(1, E.ACTION_CREATE, good())
+    T.eq(t("the manager of farm 2 creates for his own farm"), count(), 1)
     reset(); send(2, E.ACTION_CREATE, good())
-    T.eq(t("a member creates for his own farm"), count(), 1)
+    T.eq(t("a plain member cannot create for his own farm"), count(), 0)
+    reset(); send(1, E.ACTION_CREATE, good())
     T.eq(t("the contract is the server's quote"), only() and only().lockedPrice, QUOTE)
     reset(); send(9, E.ACTION_CREATE, good({ farmId = 3 }))
     T.eq(t("an admin can create for any farm"), count(), 1)
@@ -131,46 +134,46 @@ for _, tname in ipairs({ "event", "networksync" }) do
     T.eq(t("1b member of farm 2 cannot create for farm 3"), count(), 0)
 
     -- (2) the client's price is ignored
-    reset(); send(2, E.ACTION_CREATE, good({ lockedPrice = QUOTE * 10 }))
+    reset(); send(1, E.ACTION_CREATE, good({ lockedPrice = QUOTE * 10 }))
     T.near(t("2 a 10x price is replaced by the quote"), only() and only().lockedPrice or -1, QUOTE, 1e-9)
 
     -- (3) quantity
     for _, q in ipairs({ -5, 0, 0 / 0, 2e8, math.huge }) do
-        reset(); send(2, E.ACTION_CREATE, good({ quantity = q }))
+        reset(); send(1, E.ACTION_CREATE, good({ quantity = q }))
         T.eq(t("3 quantity " .. tostring(q) .. " makes no contract"), count(), 0)
     end
-    reset(); send(2, E.ACTION_CREATE, good({ quantity = 100000000 }))
+    reset(); send(1, E.ACTION_CREATE, good({ quantity = 100000000 }))
     T.eq(t("3b the Market screen's own maximum still works"), count(), 1)
 
     -- (4) deadline
-    reset(); send(2, E.ACTION_CREATE, good({ deliveryTimeMs = NOW - DAY }))
+    reset(); send(1, E.ACTION_CREATE, good({ deliveryTimeMs = NOW - DAY }))
     T.eq(t("4 a deadline in the past makes no contract"), count(), 0)
-    reset(); send(2, E.ACTION_CREATE, good({ deliveryTimeMs = NOW + 24855 * DAY }))
+    reset(); send(1, E.ACTION_CREATE, good({ deliveryTimeMs = NOW + 24855 * DAY }))
     T.eq(t("4b a deadline past the wire limit makes no contract"), count(), 0)
-    reset(); send(2, E.ACTION_CREATE, good({ deliveryTimeMs = NOW + 3652 * DAY }))
+    reset(); send(1, E.ACTION_CREATE, good({ deliveryTimeMs = NOW + 3652 * DAY }))
     T.eq(t("4c a deadline past 3650 days (and one day of slack) makes no contract"), count(), 0)
-    reset(); send(2, E.ACTION_CREATE, good({ deliveryTimeMs = NOW + 3650 * DAY + 2 * 3600000 }))
+    reset(); send(1, E.ACTION_CREATE, good({ deliveryTimeMs = NOW + 3650 * DAY + 2 * 3600000 }))
     T.eq(t("4c2 a client clock a little ahead of the server still reaches 3650 days"), count(), 1)
-    reset(); send(2, E.ACTION_CREATE, good({ deliveryTimeMs = NOW + 3650 * DAY }))
+    reset(); send(1, E.ACTION_CREATE, good({ deliveryTimeMs = NOW + 3650 * DAY }))
     T.eq(t("4d 3650 days is allowed"), count(), 1)
-    reset(); send(2, E.ACTION_CREATE, good({ deliveryTimeMs = NOW + 3650 * DAY * 4, isRealDays = true }))
+    reset(); send(1, E.ACTION_CREATE, good({ deliveryTimeMs = NOW + 3650 * DAY * 4, isRealDays = true }))
     T.eq(t("4e real days at time scale 1 stay inside 3650"), count(), 0)
     g_currentMission.timeScale = 4
-    reset(); send(2, E.ACTION_CREATE, good({ deliveryTimeMs = NOW + 400 * DAY, isRealDays = true, createdTimeScale = 4 }))
+    reset(); send(1, E.ACTION_CREATE, good({ deliveryTimeMs = NOW + 400 * DAY, isRealDays = true, createdTimeScale = 4 }))
     T.eq(t("4f real days scale with the server time scale"), count(), 1)
-    reset(); send(2, E.ACTION_CREATE, good({ deliveryTimeMs = NOW + 5000 * DAY, isRealDays = true, createdTimeScale = 4 }))
+    reset(); send(1, E.ACTION_CREATE, good({ deliveryTimeMs = NOW + 5000 * DAY, isRealDays = true, createdTimeScale = 4 }))
     T.eq(t("4g 3650 real days at time scale 4 reach 5000 game days"), count(), 1)
     g_currentMission.timeScale = 60
-    reset(); send(2, E.ACTION_CREATE, good({ deliveryTimeMs = NOW + 30000 * DAY, isRealDays = true, createdTimeScale = 60 }))
+    reset(); send(1, E.ACTION_CREATE, good({ deliveryTimeMs = NOW + 30000 * DAY, isRealDays = true, createdTimeScale = 60 }))
     T.eq(t("4h inside the real-days bound but past the Int32 wire limit: no contract"), count(), 0)
     g_currentMission.timeScale = 1
 
     -- product
-    reset(); send(2, E.ACTION_CREATE, good({ fillTypeIndex = 999 }))
+    reset(); send(1, E.ACTION_CREATE, good({ fillTypeIndex = 999 }))
     T.eq(t("5 an unknown product makes no contract"), count(), 0)
 
     engine.prices[500] = { base = QUOTE, current = QUOTE, history = {} }   -- priced, but the engine has no name for it
-    reset(); send(2, E.ACTION_CREATE, good({ fillTypeIndex = 500 }))
+    reset(); send(1, E.ACTION_CREATE, good({ fillTypeIndex = 500 }))
     T.eq(t("5b a product with a quote but no engine name makes no contract"), count(), 0)
     engine.prices[500] = nil
     reset(); send(9, E.ACTION_CREATE, good({ farmId = 77 }))
@@ -183,42 +186,44 @@ for _, tname in ipairs({ "event", "networksync" }) do
         T.eq(t("5d farmId " .. tostring(f) .. " makes no contract"), count(), 0)
     end
     engine.prices[WHEAT + 0.5] = { base = QUOTE, current = QUOTE, history = {} }
-    reset(); send(2, E.ACTION_CREATE, good({ fillTypeIndex = WHEAT + 0.5 }))
+    reset(); send(1, E.ACTION_CREATE, good({ fillTypeIndex = WHEAT + 0.5 }))
     T.eq(t("5e a fractional product index makes no contract"), count(), 0)
     engine.prices[WHEAT].current = 0
-    reset(); send(2, E.ACTION_CREATE, good())
+    reset(); send(1, E.ACTION_CREATE, good())
     T.eq(t("5f a zero quote makes no contract"), count(), 0)
     engine.prices[WHEAT].current = nil
-    reset(); send(2, E.ACTION_CREATE, good())
+    reset(); send(1, E.ACTION_CREATE, good())
     T.eq(t("5g no quote makes no contract"), count(), 0)
     engine.prices[WHEAT].current = QUOTE
     g_currentMission.timeScale = 5
-    reset(); send(2, E.ACTION_CREATE, good({ createdTimeScale = 1e30 }))
+    reset(); send(1, E.ACTION_CREATE, good({ createdTimeScale = 1e30 }))
     T.eq(t("5h the stored time scale is the server's"), only() and only().createdTimeScale, 5)
     g_currentMission.timeScale = 1
 
     -- (6) the name is text other players read: bounded, never nil
-    reset(); send(2, E.ACTION_CREATE, good({ fillTypeName = string.rep("x", 500) }))
+    reset(); send(1, E.ACTION_CREATE, good({ fillTypeName = string.rep("x", 500) }))
     T.eq(t("6 a 500 character name is cut to 64"), only() and #only().fillTypeName, 64)
-    reset(); send(2, E.ACTION_CREATE, good({ fillTypeName = "" }))
+    reset(); send(1, E.ACTION_CREATE, good({ fillTypeName = "" }))
     T.eq(t("6b an empty name becomes the engine's name"), only() and only().fillTypeName, "WHEAT")
-    reset(); send(2, E.ACTION_CREATE, good({ fillTypeName = "Weizen" }))
+    reset(); send(1, E.ACTION_CREATE, good({ fillTypeName = "Weizen" }))
     T.eq(t("6c a normal title is kept (which name a contract keeps is decided at creation)"), only() and only().fillTypeName, "Weizen")
 
     -- (5) forfeit
-    reset(); send(2, E.ACTION_CREATE, good())
+    reset(); send(1, E.ACTION_CREATE, good())
     local id = only().id
     futures.contracts[id].farmId = 3          -- a contract of farm 3
     send(1, E.ACTION_PLAYER_FORFEIT, { contractId = id })
     T.eq(t("7 the manager of farm 2 cannot forfeit a contract of farm 3"), futures.contracts[id].status, "active")
+    send(4, E.ACTION_PLAYER_FORFEIT, { contractId = id })
+    T.eq(t("7a a plain member of the owner farm cannot forfeit"), futures.contracts[id].status, "active")
     send(3, E.ACTION_PLAYER_FORFEIT, { contractId = id })
-    T.eq(t("7b a member of the owner farm can forfeit"), futures.contracts[id].status, "defaulted")
-    reset(); send(2, E.ACTION_CREATE, good()); id = only().id
+    T.eq(t("7b the manager of the owner farm can forfeit"), futures.contracts[id].status, "defaulted")
+    reset(); send(1, E.ACTION_CREATE, good()); id = only().id
     send(9, E.ACTION_PLAYER_FORFEIT, { contractId = id })
     T.eq(t("7c an admin can forfeit"), futures.contracts[id].status, "defaulted")
 
     -- admin actions stay admin only
-    reset(); send(2, E.ACTION_CREATE, good()); id = only().id
+    reset(); send(1, E.ACTION_CREATE, good()); id = only().id
     send(2, E.ACTION_ADMIN_CANCEL, { contractId = id })
     T.ok(t("8 the owner cannot admin-cancel"), futures.contracts[id] ~= nil)
     send(9, E.ACTION_ADMIN_CANCEL, { contractId = id })

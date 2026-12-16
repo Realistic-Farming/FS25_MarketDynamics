@@ -107,20 +107,25 @@ function MDMContractRequestEvent.authorize(userId, action, params)
     local user = userManager ~= nil and userManager:getUserByUserId(userId) or nil
     local isAdmin = MDMContractRequestEvent.isAdminUser(user)
 
+    local isManager = farm ~= nil and type(farm.isUserFarmManager) == "function"
+        and farm:isUserFarmManager(userId) == true
+
     if action == MDMContractRequestEvent.ACTION_CREATE then
-        -- A player creates contracts for his own farm only. Being the manager of one
-        -- farm gives no right on another, so the farm role does not widen this.
+        -- Creating a contract needs the manager role of the owning farm (or admin):
+        -- a plain member can commit the farm to a large contract and forfeit it at
+        -- once, and being the manager of one farm gives no right on another.
         if isAdmin then return true end
-        if farm == nil or params.farmId ~= farm.farmId then
+        if farm == nil or params.farmId ~= farm.farmId or not isManager then
             return false, "CREATE for farmId=" .. tostring(params.farmId)
         end
         return true
     elseif action == MDMContractRequestEvent.ACTION_PLAYER_FORFEIT then
-        -- Forfeiting is an owner action: a member of the contract's farm, or an admin.
+        -- Forfeiting needs the manager role of the contract's farm, or an admin:
+        -- the penalty lands on that farm, so a plain member cannot trigger it.
         if isAdmin then return true end
         local fm = g_MarketDynamics and g_MarketDynamics.futuresMarket
         local contract = fm and fm.contracts and fm.contracts[params.contractId]
-        if contract ~= nil and farm ~= nil and contract.farmId == farm.farmId then return true end
+        if contract ~= nil and farm ~= nil and contract.farmId == farm.farmId and isManager then return true end
         return false, "forfeit of contract " .. tostring(params.contractId)
     end
 
