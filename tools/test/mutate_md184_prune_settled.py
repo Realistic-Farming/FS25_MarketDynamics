@@ -21,6 +21,11 @@ MUTANTS = [
  ("no prune bc default", "UPIntegration.onContractDefaulted(id, contract.farmId, 0)\n        self:_pruneSettled(contract.farmId)", "UPIntegration.onContractDefaulted(id, contract.farmId, 0)"),
  ("prune at load style: also in createContract", "    self.contracts[id] = contract\n", "    self.contracts[id] = contract\n    self:_pruneSettled(params.farmId)\n"),
 ]
+BC = ROOT / "src/BCIntegration.lua"
+BC_MUTANTS = [
+ ("no prune in BC fulfilled handler", "UPIntegration.onContractFulfilled(contractId, contract.farmId, 0)\n    _futuresMarket:_pruneSettled(contract.farmId)", "UPIntegration.onContractFulfilled(contractId, contract.farmId, 0)"),
+ ("no prune in BC defaulted handler", "UPIntegration.onContractDefaulted(contractId, contract.farmId, 0)\n    _futuresMarket:_pruneSettled(contract.farmId)", "UPIntegration.onContractDefaulted(contractId, contract.farmId, 0)"),
+]
 orig = SRC.read_text(encoding="utf-8")
 killed = 0
 try:
@@ -39,6 +44,18 @@ try:
         out = r.stdout + r.stderr
         dead = "MD-184-prune_settled_spec_test.lua" in "".join(l for l in out.splitlines() if l.startswith("✗"))
         print(("KILLED  " if dead else "SURVIVED"), name); killed += dead
+    bc_orig = BC.read_text(encoding="utf-8")
+    try:
+        for name, a, b in BC_MUTANTS:
+            if bc_orig.count(a) != 1:
+                print(f"ANCHOR ERROR {name}"); sys.exit(2)
+            BC.write_text(bc_orig.replace(a, b), encoding="utf-8")
+            r = subprocess.run(["node", "tools/test/run-tests.mjs"], cwd=ROOT, capture_output=True, text=True)
+            dead = "MD-184-prune_settled_spec_test.lua" in "".join(l for l in (r.stdout + r.stderr).splitlines() if l.startswith("✗"))
+            print(("KILLED  " if dead else "SURVIVED"), name); killed += dead
+    finally:
+        BC.write_text(bc_orig, encoding="utf-8")
 finally:
     SRC.write_text(orig, encoding="utf-8")
-print(f"{killed}/{len(MUTANTS)} killed"); sys.exit(0 if killed == len(MUTANTS) else 1)
+total = len(MUTANTS) + len(BC_MUTANTS)
+print(f"{killed}/{total} killed"); sys.exit(0 if killed == total else 1)

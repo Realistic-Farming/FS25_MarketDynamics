@@ -4,7 +4,7 @@
 -- Production entry: the real FuturesMarket:_fulfillContract and :_defaultContract
 -- (reached from recordDelivery and checkExpiry), on a stubbed server.
 --
---!load: src/FuturesMarket.lua
+--!load: src/FuturesMarket.lua, src/BCIntegration.lua
 
 local removed = {}
 local updates = 0
@@ -14,9 +14,9 @@ UPIntegration = {
     onContractDefaulted = function() end, getPenaltyModifier = function() return 1 end,
 }
 MDMContractSyncEvent = {
-    SYNC_UPDATE = 1, SYNC_REMOVE = 2,
+    SYNC_FULL = 1, SYNC_UPDATE = 2, SYNC_REMOVE = 3,
     sendToClients = function(kind, p)
-        if kind == 2 then removed[#removed + 1] = p.id else updates = updates + 1 end
+        if kind == MDMContractSyncEvent.SYNC_REMOVE then removed[#removed + 1] = p.id else updates = updates + 1 end
     end,
 }
 MDMLog = { info = function() end, debug = function() end, error = function() end, warn = function() end }
@@ -26,6 +26,7 @@ g_currentMission = { isServer = true, isClient = true, addMoney = function() end
 g_localPlayer = nil
 g_server = {}
 MoneyType = { OTHER = 1 }
+g_modManager = { getModByName = function() return nil end }
 
 local function newMarket() return FuturesMarket.new() end
 local function make(m, farmId, bc)
@@ -147,4 +148,16 @@ do
     T.ok("checkExpiry survives pruning during its walk: " .. tostring(err), ok)
     T.eq("all 30 expired, 20 kept", count(m, 1), 20)
     T.eq("none active", count(m, 1, "active"), 0)
+end
+
+-- 11. contracts settled by Better Contracts go through BCIntegration, not _fulfillContract
+do
+    local m = newMarket()
+    BCIntegration.init(nil, m)
+    for i = 1, 23 do BCIntegration.onBCContractFulfilled(make(m, 1, true)) end
+    T.eq("BC fulfilled handler prunes", count(m, 1), 20)
+    local m2 = newMarket()
+    BCIntegration.init(nil, m2)
+    for i = 1, 23 do BCIntegration.onBCContractDefaulted(make(m2, 1, true)) end
+    T.eq("BC defaulted handler prunes", count(m2, 1), 20)
 end

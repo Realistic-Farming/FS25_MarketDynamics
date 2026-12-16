@@ -46,7 +46,7 @@
 
 ## 2026-12-15: a farm keeps its newest 20 settled contracts (#184)
 
-- [x] Bar `MD-184-prune_settled_spec_test.lua` through the real `_fulfillContract` and `_defaultContract` and `checkExpiry`; battery `tools/test/mutate_md184_prune_settled.py`, 15 of 15.
+- [x] Bar `MD-184-prune_settled_spec_test.lua` through the real `_fulfillContract` and `_defaultContract` and `checkExpiry`; battery `tools/test/mutate_md184_prune_settled.py`, 17 of 17 (also the two Better Contracts handlers).
 - [~] In game (owed): settle 21 contracts for one farm, save and reload, read the contract list and the next contract id.
 - [ ] Not done: sorting the screens (the maintainers said it is a separate change if wanted).
 
