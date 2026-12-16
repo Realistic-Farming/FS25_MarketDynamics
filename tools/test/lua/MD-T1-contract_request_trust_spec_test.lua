@@ -96,13 +96,17 @@ transports.event = function(userId, action, params)
     local st = _sfMockStream()
     E.new(action, params):writeStream(st, nil)
     local ev = E.emptyNew()
+    g_server = {}   -- the receiving machine is the server; the settlement guards read g_server
     ev:readStream(st, { uid = userId, getIsServer = function() return false end })
+    g_server = nil
 end
 transports.networksync = function(userId, action, params)
     g_server = nil
     MDMNetworkSyncBridge.register(g_MarketDynamics)
+    g_server = {}   -- the server side runs the action; the bridge still takes the send first
     sender = userId
     E.sendToServer(action, params)
+    g_server = nil
 end
 transports.host = function(_userId, action, params)
     MDMNetworkSyncBridge.active = false
