@@ -44,6 +44,12 @@
 ## Module page dots always visible (2026-08-07)
 - [x] The Esc RF module page dots were hidden while Worker Costs or Market Dynamics was active, so WC never read as the 3rd module. All four RfPdaMenuPage copies now keep them visible. Built, deployed, PR open.
 
+## 2026-12-15: a farm keeps its newest 20 settled contracts (#184)
+
+- [x] Bar `MD-184-prune_settled_spec_test.lua` through the real `_fulfillContract` and `_defaultContract` and `checkExpiry`; battery `tools/test/mutate_md184_prune_settled.py`, 17 of 17 (also the two Better Contracts handlers).
+- [~] In game (owed): settle 21 contracts for one farm, save and reload, read the contract list and the next contract id.
+- [ ] Not done: sorting the screens (the maintainers said it is a separate change if wanted).
+
 ## 2026-10-04 (Fred): the shared RF Esc door (Wizard, #164)
 
 - [x] The four shared door files at the suite's STOCK page set, byte-same in all ten door mods; StockGuard's STOCK page chrome inert without StockGuard; the herd-advisory panel hidden.

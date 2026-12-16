@@ -40,6 +40,10 @@
 ## Deferred / parked
 - Event prediction / schedule API: parked by design. Events are probabilistic; peers poll active/eligible, they do not get a forecast.
 
+## 2026-12-15: a farm keeps its newest 20 settled contracts
+
+- [x] `FuturesMarket:_pruneSettled`, called on the server at the end of each settlement (fulfilled, defaulted, and the BC-managed early returns): per farm, the 20 newest settled contracts (by id) stay, older ones go, with one `SYNC_REMOVE` per pruned id. Active contracts are never touched. The screens are unchanged. An existing save keeps its history until its next settlement; nothing is pruned at load. Decided on issue #184 (N = 20).
+
 ## 2026-08-07 (Fred): module page dots always visible
 - [x] The Esc RF module selector hid its page dots when Worker Costs or Market Dynamics was the active module. Soil and Crop Stress always showed theirs, so WC never read as the 3rd module and the left panel was inconsistent. All four RfPdaMenuPage copies now keep the dots visible (dots = N, chrome unchanged, per the esc-rf-pda umbrella brief). Built, deployed, PR open.
 
