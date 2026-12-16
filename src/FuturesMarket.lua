@@ -42,9 +42,38 @@ end
 -- Create a new futures contract.
 -- params = { farmId, fillTypeIndex, fillTypeName, quantity, lockedPrice, deliveryTimeMs }
 -- Returns contractId.
+-- The text to SHOW for a contract's product, on this machine, in this game
+-- language: the registered fill type's title, else the stored name, else "?".
+-- The stored name is the engine's INTERNAL name (it is what a save resolves
+-- through getFillTypeIndexByName), never something to print for a player.
+function FuturesMarket.displayName(contract)
+    if contract == nil then return "?" end
+    if contract.fillTypeIndex ~= nil and g_fillTypeManager ~= nil
+        and g_fillTypeManager.getFillTypeByIndex ~= nil then
+        local ft = g_fillTypeManager:getFillTypeByIndex(contract.fillTypeIndex)
+        if ft ~= nil and type(ft.title) == "string" and ft.title ~= "" then return ft.title end
+    end
+    if type(contract.fillTypeName) == "string" and contract.fillTypeName ~= "" then
+        return contract.fillTypeName
+    end
+    return "?"
+end
+
+-- The internal fill type name for an index, or nil when it is not registered.
+function FuturesMarket.internalName(fillTypeIndex)
+    if fillTypeIndex == nil or g_fillTypeManager == nil
+        or g_fillTypeManager.getFillTypeNameByIndex == nil then return nil end
+    return g_fillTypeManager:getFillTypeNameByIndex(fillTypeIndex)
+end
+
 function FuturesMarket:createContract(params)
     local id = self.nextId
     self.nextId = self.nextId + 1
+
+    -- A save resolves the product by its internal name, so that is what is
+    -- stored. A caller may pass the display title (both contract screens did):
+    -- it is replaced here, where every creation path passes.
+    params.fillTypeName = FuturesMarket.internalName(params.fillTypeIndex) or params.fillTypeName
 
     local now = MDMUtil.getGameTime()
     local contract = {
@@ -248,10 +277,10 @@ function FuturesMarket:_fulfillContract(id)
         local msg
         if settlement >= 0 then
             msg = string.format("Contract fulfilled: %s - settled at locked price (+%s)",
-                contract.fillTypeName, amtStr)
+                FuturesMarket.displayName(contract), amtStr)
         else
             msg = string.format("Contract fulfilled: %s - settled at locked price (-%s, market was higher)",
-                contract.fillTypeName, amtStr)
+                FuturesMarket.displayName(contract), amtStr)
         end
         g_currentMission:addIngameNotification(FSBaseMission.INGAME_NOTIFICATION_OK, msg)
     end
@@ -327,10 +356,10 @@ function FuturesMarket:_defaultContract(id)
         local msg
         if net >= 0 then
             msg = string.format("Contract defaulted: %s - %dL/%dL delivered, settled +%s after penalty",
-                contract.fillTypeName, delivered, contract.quantity, amtStr)
+                FuturesMarket.displayName(contract), delivered, contract.quantity, amtStr)
         else
             msg = string.format("Contract defaulted: %s - %dL/%dL delivered, charged %s after penalty",
-                contract.fillTypeName, delivered, contract.quantity, amtStr)
+                FuturesMarket.displayName(contract), delivered, contract.quantity, amtStr)
         end
         g_currentMission:addIngameNotification(FSBaseMission.INGAME_NOTIFICATION_CRITICAL, msg)
     end
