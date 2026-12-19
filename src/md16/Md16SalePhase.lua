@@ -304,7 +304,7 @@ function S.rateFor(station, fillTypeIndex)
     if top == nil or not top.open or top.consumed or top.rate == nil then return nil end
     if top.station ~= station or top.fillTypeIndex ~= fillTypeIndex then return nil end
     top.consumed = true
-    return top.rate
+    return top.rate, top.baselineRate
 end
 
 --- Close the entry the moment the native body returns or raises: from here on

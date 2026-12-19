@@ -274,6 +274,19 @@ function MarketEngine:getPrice(fillTypeIndex)
     return nil
 end
 
+-- Returns the market factor R = current / base for a fillType: 1.0 at a neutral
+-- market. nil when the fill type is not tracked or its base is not above zero, so
+-- the caller leaves the station price alone.
+function MarketEngine:getMarketFactor(fillTypeIndex)
+    local entry = self.prices[fillTypeIndex]
+    if entry == nil or type(entry.current) ~= "number" or type(entry.base) ~= "number" or entry.base <= 0 then
+        return nil
+    end
+    local ratio = entry.current / entry.base
+    if ratio ~= ratio or ratio == math.huge or ratio < 0 then return nil end
+    return ratio
+end
+
 -- Returns price history array for GUI display.
 function MarketEngine:getPriceHistory(fillTypeIndex)
     local entry = self.prices[fillTypeIndex]

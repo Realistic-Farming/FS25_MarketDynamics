@@ -70,7 +70,7 @@ local GRADE_A_FOOD = { FOOD = { knowledge = "KNOWN", suitability = "SUITABLE", g
 local function sell(o)
     o = o or {}
     local h, world = SGMirror.newHandle({ stocks = { s1 = stock(o.props, o.sg3) }, withSg3 = o.withSg3 })
-    local st = SellingStation.newBench("silo", { [WHEAT] = 1.7, [BARLEY] = 2.5 })
+    local st = SellingStation.newBench("silo", o.stationPrices or { [WHEAT] = 2, [BARLEY] = 3 })
     world.parent = { station = st, farmId = o.parentFarm or 1, paidFillTypeIndex = WHEAT, fillTypeName = "WHEAT",
                      stockId = "s1", available = o.available or 4000, dischargeFactor = 1, triggerRatio = 1 }
     if o.bracket ~= false then world.bracket(st) end
@@ -96,7 +96,7 @@ T.eq('S1f nor is StockGuard\'s phase', #world.phases, 0)
 
 st = sell({ props = { harvestOrganicOriginV1 = soilOrigin(0, 4000) } })
 T.near('S2 a known conventional load pays the plain market rate', balance, 2000, 1e-6)
-T.near('S2a the read was the market price, not the native station price', st.priceReads[1], 2, 1e-9)
+T.near('S2a the read was the station price times R (the station sits at the market base, R = 1)', st.priceReads[1], 2, 1e-9)
 
 sell({ props = { harvestOrganicOriginV1 = soilOrigin(nil, 4000) } })
 T.near('S3 an UNKNOWN origin earns nothing and is not treated as conventional proof', balance, 2000, 1e-6)
@@ -128,12 +128,12 @@ st = sell({ props = { harvestOrganicOriginV1 = soilOrigin(1, 4000) }, noStockGua
 T.near('S9 with no StockGuard the sale pays the plain market rate', balance, 2000, 1e-6)
 
 g_MarketDynamics.settings.pricesEnabled = false
-st = sell({ props = { harvestOrganicOriginV1 = soilOrigin(1, 4000) } })
+st = sell({ stationPrices = { [WHEAT] = 1.7, [BARLEY] = 2.5 }, props = { harvestOrganicOriginV1 = soilOrigin(1, 4000) } })
 T.near('S10 with Dynamic Prices off the native station price stands, and no addition', balance, 1700, 1e-6)
 g_MarketDynamics.settings.pricesEnabled = true
 
 g_MarketDynamics.isActive = false
-sell({ props = { harvestOrganicOriginV1 = soilOrigin(1, 4000) } })
+sell({ stationPrices = { [WHEAT] = 1.7, [BARLEY] = 2.5 }, props = { harvestOrganicOriginV1 = soilOrigin(1, 4000) } })
 T.near('S11 with MarketDynamics not active the native price stands', balance, 1700, 1e-6)
 g_MarketDynamics.isActive = true
 
@@ -170,7 +170,7 @@ T.near('S15 the native read takes the material rate', st.priceReads[1], 2.4, 1e-
 T.near('S15a a second read inside the same phase gets the plain market rate', st.priceReads[2], 2, 1e-9)
 T.near('S15b and the money is the first read times the litres', balance, 2400, 1e-6)
 
-local other = SellingStation.newBench("other", { [WHEAT] = 1.7, [BARLEY] = 2.5 })
+local other = SellingStation.newBench("other", { [WHEAT] = 2, [BARLEY] = 3 })
 st = sell({ props = { harvestOrganicOriginV1 = soilOrigin(1, 4000) }, prepare = function(_h, _w, s) s.foreignReadInside = { station = other, fillTypeIndex = WHEAT } end })
 T.near('S16 a read for another station inside the phase gets the plain rate', st.foreignReads[1], 2, 1e-9)
 T.near('S16a and this station still pays the material rate', balance, 2400, 1e-6)
@@ -270,6 +270,13 @@ do
     T.eq('S28f DIFFERENCE: a colon registerConsumer passes the handle as the id and is refused', colon, nil)
     R.releaseLease()
     T.eq('S28g teardown withdraws the lease from its handle', w.byId["md16.saleInputs"], nil)
+end
+
+-- R-163: the premium rides on the station's own price. A 1.7 station at R = 1 pays 1.7 x 1.20 on a certified load.
+do
+    local st31 = sell({ stationPrices = { [WHEAT] = 1.7, [BARLEY] = 2.5 }, props = { harvestOrganicOriginV1 = soilOrigin(1, 4000) } })
+    T.near('S31 a certified load at a 1.7 station pays 1.7 x 1.20, not the global rate', balance, 2040, 1e-6)
+    T.near('S31a and the one read took that rate', st31.priceReads[1], 2.04, 1e-9)
 end
 
 -- =========================================================

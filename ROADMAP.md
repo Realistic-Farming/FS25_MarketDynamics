@@ -108,3 +108,8 @@
 - [x] A futures contract that the base game's mission system pays stays marked that way after a save and reload from Market Dynamics' own file, so Market Dynamics does not pay or fine it a second time.
 - [x] Tests: `MD-bcmanaged-own_xml_spec_test.lua` (development fails 4), battery 13 of 13.
 - [~] Not proved: in game.
+
+## 2026-12-19: each selling station keeps its own price, the market multiplies it (#189)
+- [x] The sale price is the station's own price (its scale, the map season, its price wander and a great demand event) times the market factor R, instead of one price for the whole map. R is the market price over its base, 1.0 at a neutral market. A client shows the price the server streamed. `getPrice` still means the reference price. A futures delivery records that reference price on both paths, so the contract settles the market part and the player keeps the station difference. A fill type the shop sells (buying stations and shop pallets) never pays above its station price while R is above 1.
+- [x] Bar `MD-189-station_price_spec_test.lua` (35 rows; with `src` reverted 22 fail), one row added to the MD-16 wiring bar; battery `mutate_md189_station_price.py`, 26 of 26.
+- [~] Not proved: a second machine (client display after a market move); bought bales (hay, straw, silage) and big bags are not in the purchasable set.

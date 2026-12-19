@@ -122,3 +122,8 @@
 - [x] `MarketSerializer:save` writes `#bcManaged` for each contract (the loader and the ledger block already carried it). Bar `MD-bcmanaged-own_xml_spec_test.lua` (development fails 4); battery `tools/test/mutate_md_bcmanaged.py`, 13 of 13.
 - [ ] Not changed here: the legacy event config migration ordering and the career-save hook question from the same audit row.
 - [~] In game (not run).
+
+## 2026-12-19: each selling station keeps its own price, the market multiplies it (#189)
+- [x] `PriceHook`: station price times `MarketEngine:getMarketFactor`, client returns the station price, `toolType` forwarded, MD-16 premium as a ratio on top (`Md16SalePhase.rateFor` returns the baseline as a second value), purchasable cap on R, futures record `getPrice` (the station read stands when Dynamic Prices is off or the fill type is untracked).
+- [~] In game (owed): a host with a client, the displayed price after a market move.
+- [ ] Not done: bale purchases and big bags are not in the purchasable set (the big bag XML starts with wheat as a template default); a map pallet that sets its fill in another fill unit configuration is not read.
