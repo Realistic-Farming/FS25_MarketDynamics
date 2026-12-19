@@ -26,6 +26,7 @@ function MDMExternalIntegration.new(engine)
     self.cropStressManager = nil
     self.lastCsCheckMonotonicDay = nil    -- calendar path: monotonic day cursor
     self.lastCsModifierFactor = nil
+    self.heldFactor = nil                 -- forage lift held outside spring (saved)
     return self
 end
 
@@ -34,7 +35,7 @@ function MDMExternalIntegration:detect()
     local cs = g_currentMission and g_currentMission.cropStressManager
     if cs then
         self.cropStressManager = cs
-        MDMLog.info("MDMExternalIntegration: FS25_SeasonalCropStress detected — widespread crop stress will apply supply pressure")
+        MDMLog.info("MDMExternalIntegration: FS25_SeasonalCropStress detected — widespread crop stress will lift forage prices")
     end
 end
 
@@ -74,48 +75,139 @@ function MDMExternalIntegration:_updateCropStressCalendar()
     self:_evaluateCropStress()
 end
 
--- Shared evaluation: count critical fields and apply/lift the CS modifier.
-function MDMExternalIntegration:_evaluateCropStress()
-    -- Count fields and how many are under critical stress
-    local modifier = self.cropStressManager.stressModifier
-    if not modifier or not modifier.fieldStress then return end
+-- Forage fill types that crop stress lifts (issue #190, R-162). Names are resolved at
+-- every evaluation, not when the file loads, so a fill type that appears later is
+-- found; a name with no base price in the engine is skipped.
+MDMExternalIntegration.CS_FORAGE_NAMES = { "SILAGE", "GRASS_WINDROW", "DRYGRASS_WINDROW", "STRAW", "FORAGE", "CHAFF" }
 
-    local total, critical = 0, 0
-    for _, stress in pairs(modifier.fieldStress) do
-        total = total + 1
-        if stress >= CS_CRITICAL_THRESHOLD then critical = critical + 1 end
+-- Fill type indices of the forage list that the engine prices right now.
+function MDMExternalIntegration:_forageIndices()
+    local out = {}
+    local ftm = g_fillTypeManager
+    if ftm == nil or ftm.getFillTypeIndexByName == nil then return out end
+    for _, name in ipairs(MDMExternalIntegration.CS_FORAGE_NAMES) do
+        local idx = ftm:getFillTypeIndexByName(name)
+        if idx ~= nil and self.engine.prices[idx] ~= nil then out[#out + 1] = idx end
     end
+    return out
+end
 
-    local newFactor = nil
+-- Share of critical stress over the player-owned fields that carry a crop, weighted by
+-- area. Seasonal Crop Stress restores a 0 row for NPC fields and for bare land; those
+-- no longer dilute the share, so the same stress prices the same before and after a
+-- reload. Returns critical area, total area, field count (nil, 0, 0 when unreadable).
+function MDMExternalIntegration:_criticalShare()
+    local cs = self.cropStressManager
+    local modifier = cs and cs.stressModifier
+    if not modifier or not modifier.fieldStress then return nil, 0, 0 end
+    local fields = cs.fieldById
+    if type(fields) ~= "table" then return nil, 0, 0 end
+    local lastCrop = modifier.lastFruitTypeIndex or {}
+    local owned = cs.isFarmlandPlayerOwned
+    if owned == nil then
+        owned = function(id)
+            local map = g_farmlandManager and g_farmlandManager.farmlandMapping
+            local farmId = map and map[id]
+            return farmId ~= nil and farmId > 0
+        end
+    end
+    local total, critical, count = 0, 0, 0
+    for fieldId, field in pairs(fields) do
+        local area = type(field) == "table" and tonumber(field.areaHa) or nil
+        if area ~= nil and area > 0 and area < math.huge
+           and lastCrop[fieldId] ~= nil
+           and owned(fieldId) == true then
+            local stress = tonumber(modifier.fieldStress[fieldId]) or 0
+            total = total + area
+            count = count + 1
+            if stress >= CS_CRITICAL_THRESHOLD then critical = critical + area end
+        end
+    end
+    return critical, total, count
+end
+
+-- True in spring: the hold below ends there. Unknown season (no environment, no Season
+-- table) reads as spring, so the lift then ends when the stress ends, as before.
+local function isSpring()
+    local env = g_currentMission and g_currentMission.environment
+    if env == nil or Season == nil or env.currentSeason == nil then return true end
+    return env.currentSeason == Season.SPRING
+end
+
+-- Put the stress modifier on exactly the forage fill types the engine prices, at
+-- `factor` (nil = none). Safe to call again with the same factor: it adds what is
+-- missing (a fill type that appeared later) and changes nothing else.
+function MDMExternalIntegration:_applyStressModifier(factor)
+    local engine = self.engine
+    local wanted = {}
+    if factor then
+        for _, idx in ipairs(self:_forageIndices()) do wanted[idx] = true end
+    end
+    for fillTypeIndex, entry in pairs(engine.prices) do
+        local have, ok = false, true
+        for _, m in ipairs(entry.modifiers) do
+            if m.id == CS_MODIFIER_ID then
+                have = true
+                if m.factor ~= factor then ok = false end
+            end
+        end
+        if have and (not wanted[fillTypeIndex] or not ok) then
+            engine:removeModifierById(fillTypeIndex, CS_MODIFIER_ID)
+            have = false
+        end
+        if wanted[fillTypeIndex] and not have then
+            engine:addModifier({ id = CS_MODIFIER_ID, fillTypeIndex = fillTypeIndex, factor = factor })
+        end
+    end
+    self.lastCsModifierFactor = factor
+end
+
+-- Restore the held factor from a save (MarketSerializer) and apply it at once, so a
+-- reload in the middle of the hold does not wait for the next day check.
+function MDMExternalIntegration:restoreHeld(factor)
+    factor = tonumber(factor)
+    if factor == nil or factor <= 1 or factor ~= factor or factor == math.huge then return end
+    self.heldFactor = factor
+    self:_applyStressModifier(factor)
+end
+
+-- Shared evaluation: share of critical area over owned cropped fields and apply/lift
+-- the forage modifier. Outside spring a factor once seen is held, so the lift lasts
+-- through the winter after the harvest has cleared the stress; spring ends the hold.
+function MDMExternalIntegration:_evaluateCropStress()
+    local critical, total, count = self:_criticalShare()
+    if critical == nil then return end
+
+    local liveFactor = nil
     if total > 0 then
         local critFrac = critical / total
         if critFrac >= CS_STRONG_FRACTION then
-            newFactor = 1.12  -- severe supply pressure
+            liveFactor = 1.12  -- severe supply pressure
         elseif critFrac >= CS_MILD_FRACTION then
-            newFactor = 1.06  -- mild supply pressure
+            liveFactor = 1.06  -- mild supply pressure
         end
     end
 
-    -- Remove old CS modifier if it changed
-    if newFactor ~= self.lastCsModifierFactor then
-        if self.lastCsModifierFactor then
-            for fillTypeIndex in pairs(self.engine.prices) do
-                self.engine:removeModifierById(fillTypeIndex, CS_MODIFIER_ID)
-            end
+    local newFactor = liveFactor
+    if isSpring() then
+        self.heldFactor = nil
+    else
+        if liveFactor ~= nil and (self.heldFactor == nil or liveFactor >= self.heldFactor) then
+            self.heldFactor = liveFactor
         end
+        newFactor = self.heldFactor
+    end
 
+    local before = self.lastCsModifierFactor
+    self:_applyStressModifier(newFactor)
+    if newFactor ~= before then
         if newFactor then
-            for fillTypeIndex in pairs(self.engine.prices) do
-                self.engine:addModifier({ id = CS_MODIFIER_ID, fillTypeIndex = fillTypeIndex, factor = newFactor })
-            end
             MDMLog.info(string.format(
-                "MDMExternalIntegration: CropStress supply pressure → factor %.2f (%d/%d fields critical)",
-                newFactor, critical, total))
+                "MDMExternalIntegration: CropStress forage pressure -> factor %.2f (live %s, %.1f of %.1f ha critical on %d fields)",
+                newFactor, tostring(liveFactor), critical, total, count))
         else
-            MDMLog.info("MDMExternalIntegration: CropStress supply pressure lifted")
+            MDMLog.info("MDMExternalIntegration: CropStress forage pressure lifted")
         end
-
-        self.lastCsModifierFactor = newFactor
     end
 end
 
@@ -130,6 +222,7 @@ function MDMExternalIntegration:cleanup()
     end
     self.cropStressManager = nil
     self.lastCsModifierFactor = nil
+    self.heldFactor = nil
 end
 
 -- Backward-compatible alias (was MDMRWEIntegration before crop stress was added)
