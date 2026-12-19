@@ -167,6 +167,11 @@ end
 function MDMExternalIntegration:restoreHeld(factor)
     factor = tonumber(factor)
     if factor == nil or factor <= 1 or factor ~= factor or factor == math.huge then return end
+    -- Only a session that can keep it: the server (a client keeps the quote it is sent),
+    -- with Seasonal Crop Stress present (nothing else would ever lift it), outside
+    -- spring (spring ends the hold). Otherwise the saved value is dropped, and the next
+    -- save no longer writes it.
+    if g_server == nil or self.cropStressManager == nil or isSpring() then return end
     self.heldFactor = factor
     self:_applyStressModifier(factor)
 end
@@ -176,7 +181,7 @@ end
 -- through the winter after the harvest has cleared the stress; spring ends the hold.
 function MDMExternalIntegration:_evaluateCropStress()
     local critical, total, count = self:_criticalShare()
-    if critical == nil then return end
+    critical = critical or 0   -- unreadable tables: no live reading; the spring reset and the hold still run
 
     local liveFactor = nil
     if total > 0 then

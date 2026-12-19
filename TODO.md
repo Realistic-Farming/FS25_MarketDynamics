@@ -44,6 +44,13 @@
 ## Module page dots always visible (2026-08-07)
 - [x] The Esc RF module page dots were hidden while Worker Costs or Market Dynamics was active, so WC never read as the 3rd module. All four RfPdaMenuPage copies now keep them visible. Built, deployed, PR open.
 
+## 2026-12-19: the modifier stack is bounded and crop stress lifts forage only (#190)
+
+- [x] `MarketEngine:_recalculate`: modifier product clamped to 0.60 to 1.80 (`MODIFIER_PRODUCT_MIN` and `_MAX`), bad factors skipped and logged once per id. `RWEIntegration`: forage names resolved at each check, share by area over owned cropped fields (`cs.fieldById`, `isFarmlandPlayerOwned`, `lastFruitTypeIndex`), `heldFactor` kept outside spring and saved (`marketDynamics.cropStress#heldFactor`, ledger key `cropStressHeld`).
+- [x] Bar `MD-190-modifier_bound_forage_stress_spec_test.lua` (development fails 30 of 60 rows); battery 36 of 36.
+- [~] In game (see the pull request). Assumption to confirm: the winter hold starts at the first reading outside spring and ends at the first spring reading; the issue says "held through winter until spring" and does not say what a summer drop does.
+- [ ] Not done: README event table, the walk, the Random World Events term.
+
 ## 2026-12-15: a farm keeps its newest 20 settled contracts (#184)
 
 - [x] Bar `MD-184-prune_settled_spec_test.lua` through the real `_fulfillContract` and `_defaultContract` and `checkExpiry`; battery `tools/test/mutate_md184_prune_settled.py`, 17 of 17 (also the two Better Contracts handlers).

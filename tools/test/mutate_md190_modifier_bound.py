@@ -48,6 +48,10 @@ MUTATIONS = [
     ("S4-twin-not-applied", S, one("coordinator.rweIntegration:restoreHeld(data.cropStressHeld)", "local _ = data.cropStressHeld"), "the ledger twin ignores it"),
     ("S5-restore-no-validate", R, one("if factor == nil or factor <= 1 or factor ~= factor or factor == math.huge then return end", "if factor == nil then return end"), "a junk saved value is applied"),
     ("S6-restore-not-applied", R, one("    self.heldFactor = factor\n    self:_applyStressModifier(factor)", "    self.heldFactor = factor"), "a reload in the hold waits for the next day check"),
+    ("S7-restore-on-client", R, one("if g_server == nil or self.cropStressManager == nil or isSpring() then return end", "if self.cropStressManager == nil or isSpring() then return end"), "a pure client restores the lift"),
+    ("S8-restore-without-scs", R, one("if g_server == nil or self.cropStressManager == nil or isSpring() then return end", "if g_server == nil or isSpring() then return end"), "the lift is restored with Seasonal Crop Stress gone, for good"),
+    ("S9-restore-in-spring", R, one("if g_server == nil or self.cropStressManager == nil or isSpring() then return end", "if g_server == nil or self.cropStressManager == nil then return end"), "a spring load restores an ended hold"),
+    ("U1-unreadable-returns", R, one("    critical = critical or 0   -- unreadable tables: no live reading; the spring reset and the hold still run\n", "    if critical == nil then return end\n"), "an unreadable field map skips the spring reset"),
 ]
 
 def sha(path):

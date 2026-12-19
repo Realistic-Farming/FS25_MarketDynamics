@@ -394,6 +394,18 @@ group("D", function()
   r:onIncumbentDay()
   T.eq("D12 less stress does not lower it before spring", r.lastCsModifierFactor, 1.12)
 
+  -- unreadable Seasonal Crop Stress tables: no live reading, but the hold rules still run
+  local mdm3 = newCoordinator()
+  g_currentMission.environment.currentSeason = Season.WINTER
+  mdm3.rweIntegration.cropStressManager = scs({ [1] = { area = 4, stress = 0.9, crop = true } })
+  mdm3.rweIntegration:onIncumbentDay()
+  mdm3.rweIntegration.cropStressManager.fieldById = nil
+  mdm3.rweIntegration:onIncumbentDay()
+  T.eq("D14 [reached] winter, field map unreadable: the held lift stays", mdm3.rweIntegration.lastCsModifierFactor, 1.12)
+  g_currentMission.environment.currentSeason = Season.SPRING
+  mdm3.rweIntegration:onIncumbentDay()
+  T.eq("D15 spring, field map unreadable: the hold still ends", mdm3.rweIntegration.lastCsModifierFactor, nil)
+
   -- unknown season reads as spring: no hold
   local mdm2 = newCoordinator()
   g_currentMission.environment.currentSeason = nil
@@ -417,6 +429,7 @@ group("E", function()
   T.eq("E1 the held factor is written", x and x["marketDynamics.cropStress#heldFactor"], "1.06")
 
   local back = newCoordinator()
+  back.rweIntegration.cropStressManager = scs({})
   g_currentMission.environment.currentSeason = Season.WINTER
   MarketSerializer:load(back)
   T.eq("E2 a reload in winter restores the held factor", back.rweIntegration.heldFactor, 1.06)
@@ -440,6 +453,8 @@ group("E", function()
   for _, junk in ipairs({ "abc", "0", "-3", "nan", "inf", "1" }) do
     xmlStore[SAVE_PATH]["marketDynamics.cropStress#heldFactor"] = junk
     local j = newCoordinator()
+    j.rweIntegration.cropStressManager = scs({})
+    g_currentMission.environment.currentSeason = Season.WINTER
     MarketSerializer:load(j)
     T.eq("E8 junk '" .. junk .. "' restores nothing", j.rweIntegration.heldFactor, nil)
   end
@@ -448,8 +463,30 @@ group("E", function()
   local t = MarketSerializer:toTable(mdm)
   T.eq("E9 the ledger twin carries it", t.cropStressHeld, "1.06")
   local viaLedger = newCoordinator()
+  viaLedger.rweIntegration.cropStressManager = scs({})
+  g_currentMission.environment.currentSeason = Season.WINTER
   MarketSerializer:applyTable(viaLedger, t)
   T.eq("E10 applyTable restores it", viaLedger.rweIntegration.heldFactor, 1.06)
   local t2 = MarketSerializer:toTable(none)
   T.eq("E11 nothing held: the twin carries nothing", t2.cropStressHeld, nil)
+
+  -- the saved value is only kept where it can be kept and ended
+  xmlStore[SAVE_PATH]["marketDynamics.cropStress#heldFactor"] = "1.06"
+  local noScs = newCoordinator()
+  g_currentMission.environment.currentSeason = Season.WINTER
+  MarketSerializer:load(noScs)
+  T.eq("E12 Seasonal Crop Stress absent: the saved lift is dropped, not kept for good", noScs.rweIntegration.heldFactor, nil)
+  T.eq("E13 and no forage modifier is applied", stressIds(noScs), "")
+  local springLoad = newCoordinator()
+  springLoad.rweIntegration.cropStressManager = scs({})
+  g_currentMission.environment.currentSeason = Season.SPRING
+  MarketSerializer:load(springLoad)
+  T.eq("E14 loaded in spring: the hold is over, nothing restored", springLoad.rweIntegration.heldFactor, nil)
+  local cli = newCoordinator()
+  cli.rweIntegration.cropStressManager = scs({})
+  g_currentMission.environment.currentSeason = Season.WINTER
+  g_server = nil
+  MarketSerializer:load(cli)
+  g_server = {}
+  T.eq("E15 a pure client restores nothing (it keeps the quote it is sent)", cli.rweIntegration.heldFactor, nil)
 end)
