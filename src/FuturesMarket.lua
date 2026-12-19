@@ -24,6 +24,9 @@ FuturesMarket.__index = FuturesMarket
 -- UPIntegration.getPenaltyModifier() may scale this up or down based on credit score.
 local DEFAULT_PENALTY = 0.15
 
+-- Settled contracts kept per farm (maintainer decision R-164, issue #184).
+local MAX_SETTLED_PER_FARM = 20
+
 function FuturesMarket.new()
     local self = setmetatable({}, FuturesMarket)
 
@@ -206,6 +209,31 @@ end
 -- Private
 -- ---------------------------------------------------------------------------
 
+-- Keep only the newest MAX_SETTLED_PER_FARM settled (fulfilled or defaulted)
+-- contracts of one farm, newest by id. Active contracts are never touched, and
+-- other farms are never counted. Called on the server after each settlement
+-- (issue #184); nothing prunes at load, so an old save shrinks at its next
+-- settlement. The contract with the largest id is always kept (it is active or
+-- among the newest settled), so nextId never reuses an id after save and load.
+function FuturesMarket:_pruneSettled(farmId)
+    local settled = {}
+    for id, c in pairs(self.contracts) do
+        if c.farmId == farmId and c.status ~= "active" then
+            settled[#settled + 1] = id
+        end
+    end
+    if #settled <= MAX_SETTLED_PER_FARM then return end
+    table.sort(settled, function(a, b) return a > b end)
+    for i = MAX_SETTLED_PER_FARM + 1, #settled do
+        local id = settled[i]
+        self.contracts[id] = nil
+        MDMLog.info("FuturesMarket: pruned settled contract #" .. id .. " (farm keeps newest " .. MAX_SETTLED_PER_FARM .. ")")
+        if g_server ~= nil then
+            MDMContractSyncEvent.sendToClients(MDMContractSyncEvent.SYNC_REMOVE, {id = id})
+        end
+    end
+end
+
 -- Pay out the full locked-price value for a fulfilled contract.
 -- Guard against double-pay: recordDelivery() and checkExpiry() can both
 -- reach this function for the same contract on the same frame. The status
@@ -224,6 +252,7 @@ function FuturesMarket:_fulfillContract(id)
         MDMLog.info("FuturesMarket: contract #" .. id .. " FULFILLED (BC-managed — no MDM payout)")
         UPIntegration.onContractFulfilled(id, contract.farmId, 0)
         MDMContractSyncEvent.sendToClients(MDMContractSyncEvent.SYNC_UPDATE, contract)  -- server only: the guard at the top of this function
+        self:_pruneSettled(contract.farmId)
         return
     end
 
@@ -264,6 +293,8 @@ function FuturesMarket:_fulfillContract(id)
     if g_server ~= nil then
         MDMContractSyncEvent.sendToClients(MDMContractSyncEvent.SYNC_UPDATE, contract)
     end
+
+    self:_pruneSettled(contract.farmId)
 end
 
 -- Settle a defaulted contract: the delivered portion settles at the locked price
@@ -294,6 +325,7 @@ function FuturesMarket:_defaultContract(id)
         MDMLog.warn("FuturesMarket: contract #" .. id .. " DEFAULTED (BC-managed — no MDM penalty)")
         UPIntegration.onContractDefaulted(id, contract.farmId, 0)
         MDMContractSyncEvent.sendToClients(MDMContractSyncEvent.SYNC_UPDATE, contract)  -- server only: the guard at the top of this function
+        self:_pruneSettled(contract.farmId)
         return
     end
 
@@ -343,6 +375,8 @@ function FuturesMarket:_defaultContract(id)
     if g_server ~= nil then
         MDMContractSyncEvent.sendToClients(MDMContractSyncEvent.SYNC_UPDATE, contract)
     end
+
+    self:_pruneSettled(contract.farmId)
 end
 
 -- ---------------------------------------------------------------------------
