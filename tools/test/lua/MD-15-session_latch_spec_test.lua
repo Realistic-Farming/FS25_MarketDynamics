@@ -283,7 +283,11 @@ end
 do
   g_server = {}
   local function stressed()
-    return { stressModifier = { fieldStress = { 0.9, 0.9, 0.1 } } }  -- 2/3 critical → strong
+    -- 2 of 3 equal owned cropped fields critical: strong pressure on forage (fill type 2 = SILAGE)
+    g_fillTypeManager = { getFillTypeIndexByName = function(_, n) return n == "SILAGE" and 2 or nil end }
+    return { fieldById = { [1] = { areaHa = 2, farmland = { id = 1 } }, [2] = { areaHa = 2, farmland = { id = 2 } }, [3] = { areaHa = 2, farmland = { id = 3 } } },
+             isFarmlandPlayerOwned = function() return true end,
+             stressModifier = { fieldStress = { [1] = 0.9, [2] = 0.9, [3] = 0.1 }, lastFruitTypeIndex = { [1] = 5, [2] = 5, [3] = 5 } } }
   end
   local e1 = MarketEngine.new(); e1.prices[2] = { base = 100, current = 100, volatilityFactor = 1, modifiers = {}, history = {} }
   local r1 = MDMExternalIntegration.new(e1); r1.cropStressManager = stressed()

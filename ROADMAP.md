@@ -40,6 +40,13 @@
 ## Deferred / parked
 - Event prediction / schedule API: parked by design. Events are probabilistic; peers poll active/eligible, they do not get a forecast.
 
+## 2026-12-19: the modifier stack is bounded and crop stress lifts forage only (#190, R-162)
+
+- [x] The product of every modifier on one fill type is held to 0.60 to 1.80 in `MarketEngine:_recalculate` before it multiplies base and volatility, for every writer of the stack (events, a player's crop list, other mods' events, crop stress, the Better Contracts spike). One event is never cut; stacked events saturate. A factor that is not a finite number above zero is skipped and logged once. The Random World Events consumer term composes above the bound, as decided.
+- [x] Crop stress lifts silage, grass windrow, dry grass windrow, straw, forage and chaff only, at today's +6% and +12%. The share is counted over player-owned fields that carry a crop, weighted by area, so the same stress prices the same before and after a reload. The lift follows the live stress before autumn; from the first reading in autumn the highest factor seen is held until the first spring reading (saved), so it outlasts the harvest through winter (R-162, summer case decided on #203).
+- [x] Bar `MD-190-modifier_bound_forage_stress_spec_test.lua`; battery `tools/test/mutate_md190_modifier_bound.py`.
+- [ ] Not here: the README event table (waits for the #178 decisions), the walk (price model step).
+
 ## 2026-12-15: a farm keeps its newest 20 settled contracts
 
 - [x] `FuturesMarket:_pruneSettled`, called on the server at the end of each settlement (fulfilled, defaulted, and the BC-managed early returns): per farm, the 20 newest settled contracts (by id) stay, older ones go, with one `SYNC_REMOVE` per pruned id. Active contracts are never touched. The screens are unchanged. An existing save keeps its history until its next settlement; nothing is pruned at load. Decided on issue #184 (N = 20).
