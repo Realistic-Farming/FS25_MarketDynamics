@@ -26,7 +26,7 @@ function MDMExternalIntegration.new(engine)
     self.cropStressManager = nil
     self.lastCsCheckMonotonicDay = nil    -- calendar path: monotonic day cursor
     self.lastCsModifierFactor = nil
-    self.heldFactor = nil                 -- forage lift held outside spring (saved)
+    self.heldFactor = nil                 -- forage lift held in autumn and winter (saved)
     return self
 end
 
@@ -126,12 +126,14 @@ function MDMExternalIntegration:_criticalShare()
     return critical, total, count
 end
 
--- True in spring: the hold below ends there. Unknown season (no environment, no Season
--- table) reads as spring, so the lift then ends when the stress ends, as before.
-local function isSpring()
+-- True from the first reading in autumn until the first spring reading (autumn and
+-- winter): the hold below runs only there. Before autumn (spring, summer) the lift
+-- follows the live stress. Unknown season (no environment, no Season table) is not a
+-- hold season, so the lift then ends when the stress ends, as before.
+local function inHoldSeason()
     local env = g_currentMission and g_currentMission.environment
-    if env == nil or Season == nil or env.currentSeason == nil then return true end
-    return env.currentSeason == Season.SPRING
+    if env == nil or Season == nil or env.currentSeason == nil then return false end
+    return env.currentSeason == Season.AUTUMN or env.currentSeason == Season.WINTER
 end
 
 -- Put the stress modifier on exactly the forage fill types the engine prices, at
@@ -168,17 +170,18 @@ function MDMExternalIntegration:restoreHeld(factor)
     factor = tonumber(factor)
     if factor == nil or factor <= 1 or factor ~= factor or factor == math.huge then return end
     -- Only a session that can keep it: the server (a client keeps the quote it is sent),
-    -- with Seasonal Crop Stress present (nothing else would ever lift it), outside
-    -- spring (spring ends the hold). Otherwise the saved value is dropped, and the next
+    -- with Seasonal Crop Stress present (nothing else would ever lift it), in autumn
+    -- or winter (spring and summer have no hold). Otherwise the saved value is dropped, and the next
     -- save no longer writes it.
-    if g_server == nil or self.cropStressManager == nil or isSpring() then return end
+    if g_server == nil or self.cropStressManager == nil or not inHoldSeason() then return end
     self.heldFactor = factor
     self:_applyStressModifier(factor)
 end
 
 -- Shared evaluation: share of critical area over owned cropped fields and apply/lift
--- the forage modifier. Outside spring a factor once seen is held, so the lift lasts
--- through the winter after the harvest has cleared the stress; spring ends the hold.
+-- the forage modifier. From the first reading in autumn the highest factor seen is held
+-- until the first spring reading, so the lift lasts through the winter after the harvest
+-- has cleared the stress. Before autumn the lift follows the live stress.
 function MDMExternalIntegration:_evaluateCropStress()
     local critical, total, count = self:_criticalShare()
     critical = critical or 0   -- unreadable tables: no live reading; the spring reset and the hold still run
@@ -194,7 +197,7 @@ function MDMExternalIntegration:_evaluateCropStress()
     end
 
     local newFactor = liveFactor
-    if isSpring() then
+    if not inHoldSeason() then
         self.heldFactor = nil
     else
         if liveFactor ~= nil and (self.heldFactor == nil or liveFactor >= self.heldFactor) then

@@ -46,9 +46,10 @@
 
 ## 2026-12-19: the modifier stack is bounded and crop stress lifts forage only (#190)
 
-- [x] `MarketEngine:_recalculate`: modifier product clamped to 0.60 to 1.80 (`MODIFIER_PRODUCT_MIN` and `_MAX`), bad factors skipped and logged once per id. `RWEIntegration`: forage names resolved at each check, share by area over owned cropped fields (`cs.fieldById`, `isFarmlandPlayerOwned`, `lastFruitTypeIndex`), `heldFactor` kept outside spring and saved (`marketDynamics.cropStress#heldFactor`, ledger key `cropStressHeld`).
-- [x] Bar `MD-190-modifier_bound_forage_stress_spec_test.lua` (development fails 30 of 60 rows); battery 36 of 36.
-- [~] In game (see the pull request). Assumption to confirm: the winter hold starts at the first reading outside spring and ends at the first spring reading; the issue says "held through winter until spring" and does not say what a summer drop does.
+- [x] `MarketEngine:_recalculate`: modifier product clamped to 0.60 to 1.80 (`MODIFIER_PRODUCT_MIN` and `_MAX`), bad factors skipped and logged once per id. `RWEIntegration`: forage names resolved at each check, share by area over owned cropped fields (`cs.fieldById`, `isFarmlandPlayerOwned`, `lastFruitTypeIndex`), `heldFactor` kept from the first autumn reading until the first spring reading and saved (`marketDynamics.cropStress#heldFactor`, ledger key `cropStressHeld`).
+- [x] Bar `MD-190-modifier_bound_forage_stress_spec_test.lua` (development fails 30 of 60 rows); battery 39 of 39.
+- [~] In game: see the pull request.
+- [x] Summer case decided on #203: the hold starts at the first reading in autumn and ends at the first spring reading; before autumn the lift follows the live stress.
 - [ ] Not done: README event table, the walk, the Random World Events term.
 
 ## 2026-12-15: a farm keeps its newest 20 settled contracts (#184)

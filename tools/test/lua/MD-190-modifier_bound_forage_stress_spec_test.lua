@@ -7,7 +7,8 @@
 --      factor is skipped and logged once; the consumer term composes above the bound.
 --   B  crop stress lifts forage only (six names), at 1.06 and 1.12.
 --   C  the critical share counts player-owned fields that carry a crop, by area.
---   D  the lift is held outside spring until spring.
+--   D  before autumn the lift follows the live stress; from the first autumn reading the
+--      highest factor seen is held until the first spring reading.
 --   E  the held factor survives a save and reload (own XML and the ledger twin).
 -- No game is run here; the bar goes through the bridge's own update and the
 -- coordinator's own save and load.
@@ -355,44 +356,75 @@ group("D", function()
   local cs = scs({ [1] = { area = 4, stress = 0.9, crop = true } })
   r.cropStressManager = cs
 
+  local function harvest() cs.stressModifier.fieldStress[1] = 0; cs.stressModifier.lastFruitTypeIndex[1] = nil end
+  local function sow(stress) cs.stressModifier.fieldStress[1] = stress; cs.stressModifier.lastFruitTypeIndex[1] = 5 end
+
+  -- before autumn the lift follows the live stress: stress that ends in summer ends the lift
   env.currentSeason = Season.SUMMER
   r:onIncumbentDay()
   T.eq("D1 [reached] summer, severe stress: 1.12", r.lastCsModifierFactor, 1.12)
-  -- harvest: Seasonal Crop Stress clears the field's stress and its crop
-  cs.stressModifier.fieldStress[1] = 0
-  cs.stressModifier.lastFruitTypeIndex[1] = nil
+  harvest()
   r:onIncumbentDay()
-  T.eq("D2 after the harvest the lift stays (held)", r.lastCsModifierFactor, 1.12)
+  T.eq("D2 stress ends in summer: the lift ends in summer", r.lastCsModifierFactor, nil)
+  T.eq("D2b and no forage modifier is left", stressIds(mdm), "")
+  T.eq("D2c nothing is held in summer", r.heldFactor, nil)
+
+  -- a milder reading in summer is followed down, not held
+  sow(0.9); cs.fieldById[2] = { areaHa = 4, farmland = { id = 2 } }
+  cs.stressModifier.fieldStress[2] = 0.9; cs.stressModifier.lastFruitTypeIndex[2] = 5; cs.owned[2] = true
+  r:onIncumbentDay()
+  T.eq("D2d [reached] summer, both fields critical: 1.12", r.lastCsModifierFactor, 1.12)
+  cs.stressModifier.fieldStress[2] = 0
+  r:onIncumbentDay()
+  T.eq("D2e summer: less stress lowers the lift (no hold yet)", r.lastCsModifierFactor, 1.06)
+  cs.fieldById[2] = nil; cs.stressModifier.fieldStress[2] = nil; cs.stressModifier.lastFruitTypeIndex[2] = nil; cs.owned[2] = nil
+
+  -- the hold starts at the first reading in autumn
+  sow(0.9)
+  r:onIncumbentDay()
+  harvest()
   env.currentSeason = Season.AUTUMN; r:onIncumbentDay()
-  T.eq("D3 autumn: still held", r.lastCsModifierFactor, 1.12)
+  T.eq("D3 [reached] the first autumn reading with the stress gone: nothing to hold", r.lastCsModifierFactor, nil)
+  sow(0.9)
+  r:onIncumbentDay()
+  T.eq("D3b autumn stress lifts and starts the hold", r.heldFactor, 1.12)
+  harvest()
+  r:onIncumbentDay()
+  T.eq("D3c autumn: the harvest does not end the lift", r.lastCsModifierFactor, 1.12)
   env.currentSeason = Season.WINTER; r:onIncumbentDay()
   T.eq("D4 winter: still held", r.lastCsModifierFactor, 1.12)
   T.near("D5 a forage price carries it through winter", mdm.marketEngine.prices[FT.SILAGE].current, 112, 1e-9)
   env.currentSeason = Season.SPRING; r:onIncumbentDay()
   T.eq("D6 spring ends the hold", r.lastCsModifierFactor, nil)
   T.eq("D7 and no forage modifier is left", stressIds(mdm), "")
+  T.eq("D7b and nothing is held", r.heldFactor, nil)
 
   -- stress that starts and ends inside spring has nothing to hold through
-  cs.stressModifier.fieldStress[1] = 0.9; cs.stressModifier.lastFruitTypeIndex[1] = 5
+  sow(0.9)
   r:onIncumbentDay()
   T.eq("D8 [reached] spring stress lifts", r.lastCsModifierFactor, 1.12)
-  cs.stressModifier.fieldStress[1] = 0; cs.stressModifier.lastFruitTypeIndex[1] = nil
+  harvest()
   r:onIncumbentDay()
   T.eq("D9 spring: the lift ends with the stress, as today", r.lastCsModifierFactor, nil)
 
-  -- a milder reading does not lower a held factor; a higher one raises it
-  env.currentSeason = Season.SUMMER
-  cs.stressModifier.fieldStress[1] = 0.9; cs.stressModifier.lastFruitTypeIndex[1] = 5
+  -- a milder reading does not lower a held factor; a higher one raises it (autumn on)
+  env.currentSeason = Season.AUTUMN
+  sow(0.9)
   cs.fieldById[2] = { areaHa = 4, farmland = { id = 2 } }
   cs.stressModifier.fieldStress[2] = 0; cs.stressModifier.lastFruitTypeIndex[2] = 5; cs.owned[2] = true
   r:onIncumbentDay()
-  T.eq("D10 [reached] 4 of 8 ha: mild 1.06 in summer", r.lastCsModifierFactor, 1.06)
+  T.eq("D10 [reached] 4 of 8 ha: mild 1.06 in autumn", r.lastCsModifierFactor, 1.06)
   cs.stressModifier.fieldStress[2] = 0.9
   r:onIncumbentDay()
   T.eq("D11 more stress raises the held factor", r.lastCsModifierFactor, 1.12)
   cs.stressModifier.fieldStress[2] = 0
   r:onIncumbentDay()
   T.eq("D12 less stress does not lower it before spring", r.lastCsModifierFactor, 1.12)
+  -- a summer reading after the hold (a year skipped, a season jump) drops it
+  env.currentSeason = Season.SUMMER
+  harvest(); cs.stressModifier.fieldStress[2] = 0
+  r:onIncumbentDay()
+  T.eq("D12b summer is not a hold season: the held lift ends", r.lastCsModifierFactor, nil)
 
   -- unreadable Seasonal Crop Stress tables: no live reading, but the hold rules still run
   local mdm3 = newCoordinator()
@@ -482,6 +514,16 @@ group("E", function()
   g_currentMission.environment.currentSeason = Season.SPRING
   MarketSerializer:load(springLoad)
   T.eq("E14 loaded in spring: the hold is over, nothing restored", springLoad.rweIntegration.heldFactor, nil)
+  local summerLoad = newCoordinator()
+  summerLoad.rweIntegration.cropStressManager = scs({})
+  g_currentMission.environment.currentSeason = Season.SUMMER
+  MarketSerializer:load(summerLoad)
+  T.eq("E16 loaded in summer: the hold has not started, nothing restored", summerLoad.rweIntegration.heldFactor, nil)
+  local autumnLoad = newCoordinator()
+  autumnLoad.rweIntegration.cropStressManager = scs({})
+  g_currentMission.environment.currentSeason = Season.AUTUMN
+  MarketSerializer:load(autumnLoad)
+  T.eq("E17 loaded in autumn: the hold is restored", autumnLoad.rweIntegration.heldFactor, 1.06)
   local cli = newCoordinator()
   cli.rweIntegration.cropStressManager = scs({})
   g_currentMission.environment.currentSeason = Season.WINTER

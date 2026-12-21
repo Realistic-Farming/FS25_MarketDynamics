@@ -240,7 +240,7 @@ function MarketSerializer:save(coordinator)
             coordinator.marketEngine.volatilityScale or 1.0)
     end
 
-    -- Forage lift of crop stress, held outside spring (issue #190). String, like the
+    -- Forage lift of crop stress, held in autumn and winter (issue #190). String, like the
     -- times above: the engine's float truncation must not turn 1.06 into 1.0600000023.
     local held = coordinator.rweIntegration and coordinator.rweIntegration.heldFactor
     if held then
@@ -558,7 +558,7 @@ function MarketSerializer:load(coordinator)
         end
     end
 
-    -- Forage lift of crop stress held outside spring (issue #190).
+    -- Forage lift of crop stress held in autumn and winter (issue #190).
     if coordinator and coordinator.rweIntegration then
         local heldStr = xmlFile:getString("marketDynamics.cropStress#heldFactor")
         if heldStr then coordinator.rweIntegration:restoreHeld(heldStr) end
