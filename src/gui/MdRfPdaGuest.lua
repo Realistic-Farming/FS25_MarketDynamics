@@ -1134,10 +1134,10 @@ local function paintEventSettingsBand(container)
     setText(findDescendant(container, "mdEventSettingsTitle"), tr("md_rf_pda_es_title", "Event settings"))
     local onOff = (s ~= nil and s.eventsEnabled ~= false) and tr("md_rf_pda_on", "On") or tr("md_rf_pda_off", "Off")
     setText(findDescendant(container, "mdEsGlobal"), string.format(tr("md_rf_pda_es_global", "Market events: %s"), onOff))
-    -- Same thresholds as MDMEventSettingsDialog:_refreshGlobal (0.4 / 1.0 / 2.0).
+    -- Same thresholds as MDMEventSettingsDialog:_refreshGlobal (0.5 / 1.0 / 2.0).
     local freq = (s ~= nil and tonumber(s.eventFrequency)) or 1.0
     local freqLabel
-    if math.abs(freq - 0.4) < 0.05 then
+    if math.abs(freq - 0.5) < 0.05 then
         freqLabel = tr("mdm_freq_rare", "Rare")
     elseif math.abs(freq - 1.0) < 0.05 then
         freqLabel = tr("mdm_freq_normal", "Normal")

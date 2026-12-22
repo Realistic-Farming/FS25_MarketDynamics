@@ -1,27 +1,34 @@
 // Mutant battery for MD-E8 (Rare event frequency).
-// Usage: node tools/test/mutate_md_a1_events_calendar.cjs   (run from anywhere; restores every file)
+// Usage: node tools/test/mutate_md_e8_rare_frequency.cjs   (run from anywhere; restores every file)
 // Each mutant is applied alone, proved to have landed (hash), run against the suite,
 // and the file restored and hash-checked. KILLED = MD-E8 shows a failure or an error.
 const fs = require("fs"), cp = require("child_process"), crypto = require("crypto"), path = require("path");
 const repo = process.argv[2] || path.resolve(__dirname, "../..");
 const h = (s) => crypto.createHash("sha1").update(s).digest("hex").slice(0, 12);
 
-const UI = "src/gui/SettingsUI.lua", MS = "src/MarketSerializer.lua";
+const UI = "src/gui/SettingsUI.lua", MS = "src/MarketSerializer.lua", DL = "src/gui/MDMEventSettingsDialog.lua", PDA = "src/gui/MdRfPdaGuest.lua";
+const MAP = "if math.abs(eventFrequency - 0.15) < 0.01 or math.abs(eventFrequency - 0.4) < 0.01 then";
 const mutants = [
-  ["M1 F5 Rare is 0.15 again", UI, 'values = { 0.4, 1.0, 2.0 },', 'values = { 0.15, 1.0, 2.0 },'],
-  ["M2 F5 Rare is 0.5", UI, 'values = { 0.4, 1.0, 2.0 },', 'values = { 0.5, 1.0, 2.0 },'],
-  ["M3 F5 Frequent changed to 3.0", UI, 'values = { 0.4, 1.0, 2.0 },', 'values = { 0.4, 1.0, 3.0 },'],
+  ["M1 F5 Rare is 0.15 again", UI, 'values = { 0.5, 1.0, 2.0 },', 'values = { 0.15, 1.0, 2.0 },'],
+  ["M2 F5 Rare is 0.4 again", UI, 'values = { 0.5, 1.0, 2.0 },', 'values = { 0.4, 1.0, 2.0 },'],
+  ["M3 F5 Frequent changed to 3.0", UI, 'values = { 0.5, 1.0, 2.0 },', 'values = { 0.5, 1.0, 3.0 },'],
   ["M4 the option match is exact again", UI, 'if math.abs(v - value) <= OPTION_TOLERANCE then return i end', 'if v == value then return i end'],
   ["M5 the tolerance is zero", UI, 'local OPTION_TOLERANCE = 0.005', 'local OPTION_TOLERANCE = 0'],
-  ["M6 the tolerance is too wide (0.1 matches Rare)", UI, 'local OPTION_TOLERANCE = 0.005', 'local OPTION_TOLERANCE = 0.2'],
+  ["M6 the tolerance is too wide", UI, 'local OPTION_TOLERANCE = 0.005', 'local OPTION_TOLERANCE = 0.6'],
   ["M7 a missing match returns the last option", UI, 'return 1\nend\n\n-- ── Setting definitions', 'return #opt.values\nend\n\n-- ── Setting definitions'],
-  ["M8 the load map is gone", MS, 'if math.abs(eventFrequency - 0.15) < 0.01 then eventFrequency = 0.4 end', ''],
-  ["M9 the load map target is 1.0", MS, 'if math.abs(eventFrequency - 0.15) < 0.01 then eventFrequency = 0.4 end', 'if math.abs(eventFrequency - 0.15) < 0.01 then eventFrequency = 1.0 end'],
-  ["M10 the load map tolerance is zero (exact 0.15 only)", MS, 'math.abs(eventFrequency - 0.15) < 0.01', 'eventFrequency == 0.15'],
-  ["M11 the load map takes every value below 0.5", MS, 'math.abs(eventFrequency - 0.15) < 0.01', 'eventFrequency < 0.5'],
-  ["M12 the load map is applied before the positive check", MS, 'if eventFrequency and eventFrequency > 0 then\n            -- The F5', 'if eventFrequency and eventFrequency > -1 then\n            -- The F5'],
-  ["M13 the previous arrow uses the first option for a no-match value", UI, 'local curIdx = findOptionIndex(opt, curVal)\n                local nxtIdx', 'local curIdx = 1\n                local nxtIdx'],
-  ["M14 the label ignores the tolerance", UI, 'local curIdx = findOptionIndex(opt, curVal)\n    local rawLabel', 'local curIdx = 1\n    for i, v in ipairs(opt.values) do if v == curVal then curIdx = i; break end end\n    local rawLabel'],
+  ["M8 the load map is gone", MS, MAP, 'if false then'],
+  ["M9 the load map drops the 0.4 saves", MS, MAP, 'if math.abs(eventFrequency - 0.15) < 0.01 then'],
+  ["M10 the load map drops the 0.15 saves", MS, MAP, 'if math.abs(eventFrequency - 0.4) < 0.01 then'],
+  ["M11 the load map target is 0.4", MS, 'eventFrequency = 0.5\n            end', 'eventFrequency = 0.4\n            end'],
+  ["M12 the load map target is 1.0", MS, 'eventFrequency = 0.5\n            end', 'eventFrequency = 1.0\n            end'],
+  ["M13 the load map matches exact values only", MS, MAP, 'if eventFrequency == 0.15 or eventFrequency == 0.4 then'],
+  ["M14 the load map takes every value below 0.5", MS, MAP, 'if eventFrequency < 0.5 then'],
+  ["M15 the load map tolerance is too wide", MS, MAP, 'if math.abs(eventFrequency - 0.15) < 0.01 or math.abs(eventFrequency - 0.4) < 0.1 then'],
+  ["M16 the load map is applied before the positive check", MS, 'if eventFrequency and eventFrequency > 0 then', 'if eventFrequency and eventFrequency > -1 then'],
+  ["M17 the previous arrow uses the first option for a no-match value", UI, 'local curIdx = findOptionIndex(opt, curVal)\n                local nxtIdx', 'local curIdx = 1\n                local nxtIdx'],
+  ["M18 the label ignores the tolerance", UI, 'local curIdx = findOptionIndex(opt, curVal)\n    local rawLabel', 'local curIdx = 1\n    for i, v in ipairs(opt.values) do if v == curVal then curIdx = i; break end end\n    local rawLabel'],
+  ["M19 the event dialog Rare is 0.4 again", DL, 'local FREQ_RARE      = 0.5', 'local FREQ_RARE      = 0.4'],
+  ["M20 the Esc card Rare is 0.4 again", PDA, 'math.abs(freq - 0.5) < 0.05', 'math.abs(freq - 0.4) < 0.05'],
 ];
 
 let killed = 0, ran = 0;

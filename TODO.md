@@ -145,8 +145,7 @@
 - [~] Owed: in-game check; FarmTablet remaining-time display (other mod); decision 3 (Rare = 0.15), decision 6 (reload re-roll), maize names (MD-A3), stack bound (MD-A2), price tick (MD-A4).
 - [ ] Third-party events with the old fields keep minute durations until their authors move to the month fields.
 
-## 2026-12-12: "Rare" event frequency is 0.4 in the F5 panel too (MD-E8)
+## 2026-12-12: "Rare" event frequency is 0.5 everywhere (MD-E8)
 
-- [x] `SettingsUI.lua` Rare = 0.4, `findOptionIndex` with a 0.005 tolerance in the label and the arrows; `MarketSerializer:load` maps a saved 0.15 (within 0.01) to 0.4.
+- [x] Rare = 0.5 in `SettingsUI.lua`, `MDMEventSettingsDialog.lua`, `MdRfPdaGuest.lua`, the translations and the hub label; `findOptionIndex` with a 0.005 tolerance; `MarketSerializer:load` maps a saved 0.15 or 0.4 (within 0.01) to 0.5.
 - [~] Owed: in-game check.
-- [ ] The Esc card is a file-local function and is not driven by a test (its thresholds were already 0.4 / 1.0 / 2.0).

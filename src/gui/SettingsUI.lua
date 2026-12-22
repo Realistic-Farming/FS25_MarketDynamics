@@ -89,7 +89,7 @@ local C = {
 -- ── Multi-option definitions ───────────────────────────────
 local MULTI_OPTS = {
     eventFrequency = {
-        values = { 0.4, 1.0, 2.0 },     -- Rare is 0.4 everywhere (tooltip, event dialog, Esc card)
+        values = { 0.5, 1.0, 2.0 },     -- Rare is 0.5 everywhere (R-161: tooltip, event dialog, Esc card)
         labels = { "mdm_freq_rare", "mdm_freq_normal", "mdm_freq_frequent" },
         i18n   = true,
     },

@@ -1,17 +1,17 @@
---!load: src/MarketSerializer.lua, src/MarketEngine.lua, src/FuturesMarket.lua, src/gui/SettingsUI.lua
--- MD-E8: "Rare" event frequency is 0.15 in the F5 panel and 0.4 everywhere else
--- (the tooltip, the event settings dialog, the Esc card, the settings hub).
+--!load: src/MarketSerializer.lua, src/MarketEngine.lua, src/FuturesMarket.lua, src/gui/SettingsUI.lua, src/gui/MDMEventSettingsDialog.lua, src/gui/MdRfPdaGuest.lua
+-- MD-E8: "Rare" event frequency is 0.5 (maintainer decision R-161, 2026-12-15).
 --
--- Before: choosing Rare in F5 set 0.15; the panel found the current option by exact
--- equality, which a saved 32-bit float (0.15 reads back as 0.15000000596) never matches,
--- so a reload showed the first option, and "15%" of the futures penalty showed as "8%".
--- Now: F5 offers 0.4, a saved 0.15 is read as Rare (0.4), and the panel matches options
--- within a tolerance.
+-- Before: choosing Rare in F5 set 0.15 while the event dialog set 0.4; the F5 panel found
+-- the current option by exact equality, which a saved 32-bit float (0.15 reads back as
+-- 0.15000000596) never matches, so a reload showed the first option, and "15%" of the
+-- futures penalty showed as "8%".
+-- Now: F5, the event dialog and the Esc card use 0.5, a saved 0.15 or 0.4 is read as
+-- Rare (0.5), and the panel matches options within a tolerance.
 --
--- Entry points: the real MDMSettingsPanel click handler and multi-control drawing, and
--- the real MarketSerializer save and load against a fake XML store. The label is read
--- from the text the control draws. The Esc card is a file-local function and is not
--- driven here (its thresholds were already 0.4 / 1.0 / 2.0). No game rendering is proved.
+-- Entry points: the real MDMSettingsPanel click handler and multi-control drawing, the
+-- real MarketSerializer save and load against a fake XML store, the real event dialog's
+-- onFreqRareClick, and the real Esc guest's onLightTick on its Events page. The labels
+-- are read from the text the controls are given. No game rendering is proved.
 
 MDMUtil = { getGameTime = function() return 1000 end, getMonotonicTime = function() return 1000 end }
 UPIntegration = { save = function() end, load = function() end,
@@ -23,6 +23,7 @@ RenderText = { ALIGN_LEFT = 0, ALIGN_CENTER = 1, ALIGN_RIGHT = 2 }
 
 local F32_015 = 0.15000000596046448   -- 0.15 stored as a 32-bit float
 local F32_04  = 0.4000000059604645    -- 0.4 stored as a 32-bit float
+local F32_05  = 0.5
 
 -- ── the real F5 panel ──────────────────────────────────────
 local function newPanel(settings)
@@ -42,16 +43,16 @@ end
 local s = { eventFrequency = 1.0 }
 local panel = newPanel(s)
 panel:handleClick("multi_prev", { id = "eventFrequency", dir = -1 })
-T.near("A1 previous from Normal sets Rare to 0.4", s.eventFrequency, 0.4)
+T.near("A1 previous from Normal sets Rare to 0.5", s.eventFrequency, 0.5)
 panel:handleClick("multi_next", { id = "eventFrequency", dir = 1 })
 T.near("A2 next from Rare is Normal", s.eventFrequency, 1.0)
 panel:handleClick("multi_next", { id = "eventFrequency", dir = 1 })
 T.near("A3 next from Normal is Frequent (2.0)", s.eventFrequency, 2.0)
 panel:handleClick("multi_next", { id = "eventFrequency", dir = 1 })
-T.near("A4 next from Frequent wraps to Rare (0.4)", s.eventFrequency, 0.4)
+T.near("A4 next from Frequent wraps to Rare (0.5)", s.eventFrequency, 0.5)
 
-T.eq("A5 0.4 shows Rare", labelOf({ eventFrequency = 0.4 }, "eventFrequency"), "mdm_freq_rare")
-T.eq("A6 the 32-bit 0.4 shows Rare", labelOf({ eventFrequency = F32_04 }, "eventFrequency"), "mdm_freq_rare")
+T.eq("A5 0.5 shows Rare", labelOf({ eventFrequency = 0.5 }, "eventFrequency"), "mdm_freq_rare")
+T.eq("A6 the 32-bit 0.5 shows Rare", labelOf({ eventFrequency = F32_05 }, "eventFrequency"), "mdm_freq_rare")
 T.eq("A7 1.0 shows Normal", labelOf({ eventFrequency = 1.0 }, "eventFrequency"), "mdm_freq_normal")
 T.eq("A8 2.0 shows Frequent", labelOf({ eventFrequency = 2.0 }, "eventFrequency"), "mdm_freq_frequent")
 
@@ -105,12 +106,15 @@ local function loadFreq(value)
   MarketSerializer:load(c)
   return c.settings.eventFrequency
 end
-T.near("C1 a saved 32-bit 0.15 loads as Rare (0.4)", loadFreq(F32_015), 0.4)
-T.near("C2 a saved exact 0.15 loads as Rare (0.4)", loadFreq(0.15), 0.4)
-T.near("C3 a saved 0.4 stays 0.4", loadFreq(0.4), 0.4, 1e-6)
+T.near("C1 a saved 32-bit 0.15 loads as Rare (0.5)", loadFreq(F32_015), 0.5)
+T.near("C2 a saved exact 0.15 loads as Rare (0.5)", loadFreq(0.15), 0.5)
+T.near("C3 a saved exact 0.4 loads as Rare (0.5)", loadFreq(0.4), 0.5)
+T.near("C3b a saved 32-bit 0.4 loads as Rare (0.5)", loadFreq(F32_04), 0.5)
 T.near("C4 a saved 1.0 stays Normal", loadFreq(1.0), 1.0)
 T.near("C5 a saved 2.0 stays Frequent", loadFreq(2.0), 2.0)
-T.near("C6 a custom 0.5 from the settings hub stays 0.5", loadFreq(0.5), 0.5)
+T.near("C6 a saved 0.5 stays 0.5", loadFreq(0.5), 0.5)
+T.near("C6b a custom 0.7 from the settings hub stays 0.7", loadFreq(0.7), 0.7)
+T.near("C6c a custom 0.45 from the settings hub stays 0.45", loadFreq(0.45), 0.45, 1e-6)
 T.near("C7 a custom 0.2 from the settings hub stays 0.2", loadFreq(0.2), 0.2)
 
 T.near("C10 a saved 0 is ignored and keeps the default", loadFreq(0), 1.0)
@@ -124,9 +128,39 @@ T.near("C8 a save with no value keeps the default 1.0", c0.settings.eventFrequen
 
 -- the Rare pick survives a save and a load, and the panel still shows Rare
 local sv = coordinator()
-sv.settings.eventFrequency = 0.4
+sv.settings.eventFrequency = 0.5
 MarketSerializer:save(sv)
 local back = coordinator()
 MarketSerializer:load(back)
 T.eq("C9 Rare survives a save and a load and shows Rare", labelOf(back.settings, "eventFrequency"), "mdm_freq_rare")
+
+-- ── the real event dialog and the real Esc guest ───────────
+MDMSettingsSyncEvent = { sendToClients = function() end, sendToServer = function() end }
+local function dialogEl()
+  return { setImageColor = function(self, _, r, g, b, a) self.colour = { r, g, b, a } end,
+           setTextColor = function(self, r) self.r = r end, setDisabled = function() end }
+end
+g_MarketDynamics = { settings = { eventFrequency = 1.0, eventsEnabled = true } }
+local dlg = setmetatable({ freqRareTxt = dialogEl(), freqNormalTxt = dialogEl(), freqHighTxt = dialogEl() },
+                         { __index = MDMEventSettingsDialog })
+dlg:onFreqRareClick()
+T.near("D1 the event dialog's Rare button sets 0.5", g_MarketDynamics.settings.eventFrequency, 0.5)
+T.eq("D2 the dialog lights Rare at 0.5", dlg.freqRareTxt.r, 1.0)
+T.eq("D3 the dialog does not light Frequent at 0.5", dlg.freqHighTxt.r, 0.5)
+g_MarketDynamics.settings.eventFrequency = 0.4
+dlg:_refreshGlobal()
+T.eq("D4 0.4 is no longer the dialog's Rare", dlg.freqRareTxt.r, 0.5)
+
+g_inGameMenu = { menuRealisticFarming = { mdSubPageIndex = 2 } }
+local function escLabel(freq)
+  g_MarketDynamics = { settings = { eventFrequency = freq } }
+  local line = { setText = function(self, t) self.text = t end }
+  local container = { getDescendantById = function(_, id) if id == "mdEsFreq" then return line end return nil end }
+  MdRfPdaGuest.onLightTick(container)
+  return line.text
+end
+T.eq("E1 the Esc card reads Rare at 0.5", escLabel(0.5), "Frequency: Rare")
+T.eq("E2 the Esc card reads Normal at 1.0", escLabel(1.0), "Frequency: Normal")
+T.eq("E3 the Esc card reads Frequent at 2.0", escLabel(2.0), "Frequency: Frequent")
+g_inGameMenu = nil
 g_currentMission = nil
