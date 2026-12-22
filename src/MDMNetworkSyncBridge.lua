@@ -87,8 +87,8 @@ local function decodeArgs(args)
     return action, params
 end
 
--- Server-side handler. Ports MDMContractRequestEvent:run authorization exactly, starting
--- from the NS-resolved userId (nil = local host, implicitly authorized).
+-- Server-side handler. Uses the one authorization, MDMContractRequestEvent.authorize,
+-- starting from the NS-resolved userId (nil = local host, implicitly authorized).
 local function onAction(userId, args)
     if type(args) ~= "table" then return end
     local action, params = decodeArgs(args)
@@ -100,41 +100,10 @@ local function onAction(userId, args)
     end
 
     local ok, err = pcall(function()
-        local farm          = g_farmManager:getFarmByUserId(userId)
-        local isFarmManager = farm ~= nil and farm:isUserFarmManager(userId)
-        local user          = g_currentMission.userManager:getUserByUserId(userId)
-        local isAdmin       = user ~= nil and (user.isMasterUser == true or user.isAdmin == true)
-
-        if action == MDMContractRequestEvent.ACTION_CREATE then
-            -- Security: non-farm-managers can only create contracts for their own farm.
-            if not isAdmin and not isFarmManager then
-                if farm == nil or params.farmId ~= farm.farmId then
-                    MDMLog.warn("MDMNetworkSyncBridge: unauthorized CREATE from userId=" .. tostring(userId)
-                        .. " farmId=" .. tostring(params.farmId))
-                    return
-                end
-            end
-        else
-            -- Security: action on an existing contract. Match the own event's
-            -- authorization: PLAYER_FORFEIT allows owner, but ADMIN_COMPLETE /
-            -- ADMIN_CANCEL / ADMIN_DELETE require admin-only (prevents owners
-            -- from force-completing their own contracts or escaping forfeit).
-            local fm       = g_MarketDynamics and g_MarketDynamics.futuresMarket
-            local contract = fm and fm.contracts and fm.contracts[params.contractId]
-            local isOwner  = contract ~= nil and farm ~= nil and contract.farmId == farm.farmId
-            if action == MDMContractRequestEvent.ACTION_PLAYER_FORFEIT then
-                if not isAdmin and not isFarmManager and not isOwner then
-                    MDMLog.warn("MDMNetworkSyncBridge: unauthorized forfeit from userId=" .. tostring(userId))
-                    return
-                end
-            else
-                -- ADMIN_COMPLETE / ADMIN_CANCEL / ADMIN_DELETE — admin only
-                if not isAdmin then
-                    MDMLog.warn("MDMNetworkSyncBridge: unauthorized admin action " .. tostring(action)
-                        .. " from userId=" .. tostring(userId))
-                    return
-                end
-            end
+        local allowed, why = MDMContractRequestEvent.authorize(userId, action, params)
+        if not allowed then
+            MDMLog.warn("MDMNetworkSyncBridge: unauthorized " .. tostring(why) .. " from userId=" .. tostring(userId))
+            return
         end
 
         MDMContractRequestEvent.execute(action, params)

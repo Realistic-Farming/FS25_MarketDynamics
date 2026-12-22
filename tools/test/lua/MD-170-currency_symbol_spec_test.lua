@@ -110,7 +110,7 @@ group("A", function()
     if refresh ~= nil then pcall(refresh, a) end
     T.eq("A1 NAMED: the admin dialog's locked price, total value and delivered value are the game's money, with no '$'",
         tostring(a.admPriceValue.text) .. " | " .. tostring(a.admSumTotal.text) .. " | " .. tostring(a.admSumProgress.text),
-        "Locked price: 100000 HUF / 1,000L | Total value:  200000 HUF | Delivered value:  50000 HUF  (25%)")
+        "100000 HUF / 1,000L | Total value:  200000 HUF | Delivered value:  50000 HUF  (25%)")
     T.ok("A2 nothing the dialogs or the messages drew carries a '$'",
         noDollar(a.admPriceValue.text) and noDollar(a.admSumTotal.text) and noDollar(a.admSumProgress.text) and noDollar(NOTES[1]) and noDollar(NOTES[2]))
 end)
