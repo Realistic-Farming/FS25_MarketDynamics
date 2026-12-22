@@ -13,7 +13,7 @@
 --     SILAGE, GRASS_WINDROW
 --     factor = 0.88 - intensity * 0.12   (-12%..-24%)
 --
--- Intensity 0-1 | Duration: 12-22 min | Cooldown: 50 min | p = 0.06
+-- Intensity 0-1 | Duration: 6-14 game months | Cooldown: 12 game months | about 0.06 a year
 --
 -- Uses getExtraData/onLoad so that the exact affected sets survive a
 -- save/load cycle (mirrors TradeDisruptionEvent pattern).
@@ -159,12 +159,12 @@ table.insert(MDM_pendingRegistrations, {
     id             = EVENT_ID,
     nameKey        = "mdm_event_cold_snap",
     name           = "Cold Snap",
-    probability    = 0.06,
+    ratePerYear    = 0.06,    -- expected starts per game year
     minIntensity   = 0.2,
     maxIntensity   = 1.0,
-    cooldownMs     = 50 * 60 * 1000,    -- 50 in-game minutes
-    minDurationMs  = 12 * 60 * 1000,   -- 12-22 in-game minutes
-    maxDurationMs  = 22 * 60 * 1000,
+    cooldownMonths = 12,
+    minDurationMonths = 6,   -- game months, any days-per-month setting
+    maxDurationMonths = 14,
     onFire         = onFire,
     onExpire       = onExpire,
     onLoad         = onLoad,

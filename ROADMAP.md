@@ -124,6 +124,13 @@
 - [x] Tests: `SCS-276-drought_loss_percent_spec_test.lua` (development fails 12 of 27), battery `tools/test/mutate_scs276_md_loss.py`, 11 of 11.
 - [~] Not proved: a multiplayer session, and a season played through to the price change.
 
+## 2026-12-10: world events run on the game calendar (proposal #178, MD-A1)
+
+- [x] Each event kind has a rate per game year and a duration and cooldown in game months (about 0.7 starts a year in all, 4 to 14 months each) instead of about 1,090 starts a game year lasting minutes. One draw per game day crossed, on both economic models; nothing starts on raw `dt`. A days-per-month change in the middle of an event scales its remaining life and cooldown.
+- [x] Tests: `MD-A1-events_on_game_calendar_spec_test.lua` (88 rows; 36 fail on development before the file stops at the first row that needs the new code); battery `mutate_md_a1_events_calendar.cjs`.
+- [~] Not proved: in game, multiplayer, FarmTablet's minute display of a months-long event, UsedPlus reading of the duration.
+- Draft until the decisions on the proposal are made.
+
 ## 2026-12-12: contracts and the update guard follow game time forward only
 
 - [x] A contract's start and deadline, the delivery match, the MD-16 sale frame, the BetterContracts deadline, the server's deadline check and the "days left" displays now read the monotonic clock (`MDMUtil.getMonotonicTime`). They read the legacy day count before, which the engine re-maps when days per month change: after a 3 to 1 change a sale no longer counted toward a contract made before it, and a raise could default a contract at once.

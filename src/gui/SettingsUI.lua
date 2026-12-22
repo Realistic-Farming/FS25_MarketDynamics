@@ -241,14 +241,6 @@ function MDMSettingsPanel:requestChange(id, value)
     if id == "debugMode" then
         if MDMLog then MDMLog.debugEnabled = value end
     end
-
-    -- Reset world event timer so frequency/enabled changes take effect at the next check
-    -- rather than waiting out the remainder of the current 5-minute interval.
-    if id == "eventFrequency" or id == "eventsEnabled" then
-        if g_MarketDynamics and g_MarketDynamics.worldEvents then
-            g_MarketDynamics.worldEvents.timer = 0
-        end
-    end
 end
 
 -- ── Drawing helpers ───────────────────────────────────────

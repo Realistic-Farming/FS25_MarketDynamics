@@ -1187,7 +1187,11 @@ function MDMMarketScreen:_populateEventCell(index, cell)
         local now = MDMUtil.getGameTime()
         local remaining = math.max(0, data.endsAt - now)
         local mins = math.floor(remaining / 60000)
-        if mins > 60 then
+        if mins >= 24 * 60 then
+            -- events last game months: show days, not thousands of hours
+            local fmt = g_i18n:getText("mdm_days_remaining") or "%d day(s) remaining"
+            timeEl:setText(string.format(fmt, math.floor(mins / (24 * 60))))
+        elseif mins > 60 then
             local hrs = math.floor(mins / 60)
             local fmt = g_i18n:getText("mdm_time_fmt_hm") or "%dh %dm"
             timeEl:setText(string.format(fmt, hrs, mins % 60))
