@@ -147,6 +147,7 @@ function BCIntegration.onBCContractFulfilled(contractId)
     contract.status = "fulfilled"
     MDMLog.info("BCIntegration: contract #" .. tostring(contractId) .. " marked fulfilled by BC")
     UPIntegration.onContractFulfilled(contractId, contract.farmId, 0)
+    _futuresMarket:_pruneSettled(contract.farmId)
 end
 
 -- Called by BC when a futures mission expires without full delivery.
@@ -160,6 +161,7 @@ function BCIntegration.onBCContractDefaulted(contractId)
     contract.status = "defaulted"
     MDMLog.warn("BCIntegration: contract #" .. tostring(contractId) .. " marked defaulted by BC")
     UPIntegration.onContractDefaulted(contractId, contract.farmId, 0)
+    _futuresMarket:_pruneSettled(contract.farmId)
 end
 
 -- Returns MDM's current dynamic price per litre for a fill type.

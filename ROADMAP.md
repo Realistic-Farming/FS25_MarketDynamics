@@ -88,12 +88,6 @@
 - [x] Tests: `MD-bcmanaged-own_xml_spec_test.lua` (development fails 4), battery 13 of 13.
 - [~] Not proved: in game.
 
-## 2026-12-12: a contract keeps its product across save and load (#176)
-
-- [x] A futures contract now stores the engine's internal fill type name (`SUGARBEET`), not the text shown on the screen ("Sugar Beet", "Zuckerrübe"). Before, any product whose title was not its internal name loaded back with no product after a save, so no later sale counted toward it and it defaulted at its deadline. Every contract text now shows the product's title in the player's own language.
-- [x] Contracts saved by an older build with a title in the name field are repaired when the save loads: the title is matched in the current language, else the saved fill type index is used (with a warning in the log). A product that is no longer installed stays unresolved, as before.
-- [~] Not proved: a save and reload in a German-language game (needs an in-game run); the Esc PDA contract form and the HUD were changed by reading the code, not run.
-
 ## 2026-12-12: the server decides who may act on a contract and what a new contract says
 
 - [x] A request to create a futures contract is no longer taken as sent. The server checks the farm (a player creates for his own farm only; being the manager of one farm gave a right on every farm before), takes the locked price from its own quote instead of the price the client sends, bounds the product name to 64 characters and refuses a product that is not a registered fill type, and refuses a quantity that is not in (0, 100,000,000] litres and a deadline that is not later than now, or is more than 3650 days away (times the server time scale for real-day contracts), or does not fit the Int32 seconds of the wire.
@@ -112,6 +106,29 @@
 - [x] The Contract Details dialog read "Locked price:  Locked price: 412 / 1,000L". The row has its own label cell ("Locked price:") and the value cell was filled with the text the new-contract summary uses, which carries its own label. The value cell now holds the amount and the unit ("412 / 1,000L"), the unit from the same text the Market screen uses (`mdm_screen_per_1000l`). The new-contract summary line is unchanged. No translation file changed.
 - [x] Bar `MD-B2-locked_price_label_spec_test.lua` from the dialog's own `_populate` and the contract dialog's `_updateSummary`; battery `mutate_md_b2_locked_label.py`, 12 of 12. The currency bar's row A1 had the doubled text written into its expected value and now expects the single label.
 - [~] Not proved: the dialog drawn in game (GUI text, no harness path to read a drawn element).
+
+## 2026-12-19: the modifier stack is bounded and crop stress lifts forage only (#190, R-162)
+
+- [x] The product of every modifier on one fill type is held to 0.60 to 1.80 in `MarketEngine:_recalculate` before it multiplies base and volatility, for every writer of the stack (events, a player's crop list, other mods' events, crop stress, the Better Contracts spike). One event is never cut; stacked events saturate. A factor that is not a finite number above zero is skipped and logged once. The Random World Events consumer term composes above the bound, as decided.
+- [x] Crop stress lifts silage, grass windrow, dry grass windrow, straw, forage and chaff only, at today's +6% and +12%. The share is counted over player-owned fields that carry a crop, weighted by area, so the same stress prices the same before and after a reload. The lift follows the live stress before autumn; from the first reading in autumn the highest factor seen is held until the first spring reading (saved), so it outlasts the harvest through winter (R-162, summer case decided on #203).
+- [x] Bar `MD-190-modifier_bound_forage_stress_spec_test.lua`; battery `tools/test/mutate_md190_modifier_bound.py`.
+- [ ] Not here: the README event table (waits for the #178 decisions), the walk (price model step).
+
+## 2026-12-15: a farm keeps its newest 20 settled contracts
+
+- [x] `FuturesMarket:_pruneSettled`, called on the server at the end of each settlement (fulfilled, defaulted, and the BC-managed early returns): per farm, the 20 newest settled contracts (by id) stay, older ones go, with one `SYNC_REMOVE` per pruned id. Active contracts are never touched. The screens are unchanged. An existing save keeps its history until its next settlement; nothing is pruned at load. Decided on issue #184 (N = 20).
+
+## 2026-12-22: crop stress prices read the yield loss (Seasonal Crop Stress #276)
+
+- [x] A field now counts as critically stressed for the forage price lift when Seasonal Crop Stress takes 21% of its yield or more (drought, heat and frost together), whatever that mod's Max Yield Loss setting is. Before, it counted when the stress number reached 0.70, which is a share of that setting. 21% is 0.70 times the factory setting of 30%: a derived value, for the maintainers to confirm.
+- [x] Tests: `SCS-276-drought_loss_percent_spec_test.lua` (development fails 12 of 27), battery `tools/test/mutate_scs276_md_loss.py`, 11 of 11.
+- [~] Not proved: a multiplayer session, and a season played through to the price change.
+
+## 2026-12-12: a contract keeps its product across save and load (#176)
+
+- [x] A futures contract now stores the engine's internal fill type name (`SUGARBEET`), not the text shown on the screen ("Sugar Beet", "Zuckerrübe"). Before, any product whose title was not its internal name loaded back with no product after a save, so no later sale counted toward it and it defaulted at its deadline. Every contract text now shows the product's title in the player's own language.
+- [x] Contracts saved by an older build with a title in the name field are repaired when the save loads: the title is matched in the current language, else the saved fill type index is used (with a warning in the log). A product that is no longer installed stays unresolved, as before.
+- [~] Not proved: a save and reload in a German-language game (needs an in-game run); the Esc PDA contract form and the HUD were changed by reading the code, not run.
 
 ## 2026-12-12: a sale fills the oldest contract first, on both paths
 
