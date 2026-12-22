@@ -30,8 +30,8 @@
 --
 -- Public API:
 --   registerEvent(event)              — add an event descriptor to the registry
---   stepDays(n)                       — n game days passed: roll for new events (server)
---   update(dt)                        — expire events whose deadline has passed
+--   stepDays(n)                       - n game days passed: roll for new events (server)
+--   update(dt)                        - expire events whose deadline has passed
 --   getActiveEvents()                 — list of active event summaries for GUI
 --   forceFireEvent(id, intensity)     — fire immediately (admin/testing)
 --   forceExpireEvent(id)              — expire immediately (admin/testing)
