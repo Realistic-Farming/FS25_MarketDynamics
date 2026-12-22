@@ -31,6 +31,10 @@ const mutants = [
   ["M20 livestock boom names DRYCORN again", LB, '"SILAGE", "MAIZE"', '"SILAGE", "MAIZE", "DRYCORN"'],
   ["M21 drought names maize twice (not deduped)", DR, '"maize", "sunflower"', '"maize", "maize", "sunflower"'],
   ["M22 livestock boom maps dryCorn to MAIZE without dedup", LB, '"SILAGE", "MAIZE"', '"SILAGE", "MAIZE", "MAIZE"'],
+  ["M23 restore keeps the old names", TD, 'local cropName = SAVED_NAMES[savedName] or savedName', 'local cropName = savedName'],
+  ["M24 restore does not map corn", TD, '{ corn = "maize", dryCorn = "maize" }', '{ dryCorn = "maize" }'],
+  ["M25 restore does not map dryCorn", TD, '{ corn = "maize", dryCorn = "maize" }', '{ corn = "maize" }'],
+  ["M26 restore is not deduped", TD, 'if fillType and not restored[fillType.index] then', 'if fillType then'],
 ];
 
 let killed = 0, ran = 0;

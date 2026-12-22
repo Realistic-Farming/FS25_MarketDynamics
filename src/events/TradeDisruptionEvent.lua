@@ -14,6 +14,9 @@ local EVENT_ID = "trade_disruption"
 
 local ALL_CROPS = { "wheat", "barley", "canola", "maize", "sunflower", "soybean", "oat" }
 
+-- Built-in crop names an older build saved, and what they mean now (R-166).
+local SAVED_NAMES = { corn = "maize", dryCorn = "maize" }
+
 -- Tracks which cropNames were affected by the most recent firing.
 -- Populated in onFire, consumed in onExpire.
 -- Single-event design is safe because only one instance of this event can be
@@ -87,9 +90,13 @@ local function onLoad(intensity, extraData)
     _affectedCrops = {}
     local factor = 1.05 + intensity * 0.20
 
-    for cropName in (extraData or ""):gmatch("[^,]+") do
+    local restored = {}   -- fill type index -> true: one factor per crop
+    for savedName in (extraData or ""):gmatch("[^,]+") do
+        -- R-166: a save written by an older build can hold "corn" or "dryCorn".
+        local cropName = SAVED_NAMES[savedName] or savedName
         local fillType = g_fillTypeManager:getFillTypeByName(cropName:upper())
-        if fillType then
+        if fillType and not restored[fillType.index] then
+            restored[fillType.index] = true
             g_MarketDynamics.marketEngine:addModifier({
                 id            = EVENT_ID .. "_" .. cropName,
                 fillTypeIndex = fillType.index,

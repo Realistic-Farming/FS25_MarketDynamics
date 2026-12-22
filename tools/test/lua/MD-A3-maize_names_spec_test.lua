@@ -73,6 +73,37 @@ do
   g_fillTypeManager.getFillTypeByName = base
 end
 
+-- A save made during a Trade Disruption restores the saved crop names (onLoad).
+do
+  local DRYCORN = 4
+  local base = g_fillTypeManager.getFillTypeByName
+  g_fillTypeManager.getFillTypeByName = function(self, name)
+    if name == "DRYCORN" then return { index = DRYCORN } end
+    return base(self, name)
+  end
+  local function restore(saved)
+    local e = setup()
+    e.prices[DRYCORN] = { modifiers = {} }
+    events.trade_disruption.onLoad(1.0, saved)
+    return e
+  end
+  local e = restore("wheat,dryCorn")
+  T.eq("restore dryCorn: maize carries one modifier", count(e, MAIZE), 1)
+  T.eq("restore dryCorn: none on the DRYCORN type", count(e, DRYCORN), 0)
+  T.eq("restore dryCorn: the next save names maize", events.trade_disruption.getExtraData(), "wheat,maize")
+  events.trade_disruption.onExpire(1.0)
+  T.eq("restore dryCorn: maize clear after expiry", count(e, MAIZE), 0)
+  e = restore("corn,dryCorn,maize")
+  T.eq("restore corn, dryCorn and maize: one modifier", count(e, MAIZE), 1)
+  events.trade_disruption.onExpire(1.0)
+  T.eq("restore corn, dryCorn and maize: clear after expiry", count(e, MAIZE), 0)
+  e = restore("wheat,WHEAT")
+  T.eq("restore a built-in and the same custom crop: one modifier", count(e, WHEAT), 1)
+  events.trade_disruption.onExpire(1.0)
+  T.eq("restore a built-in and the same custom crop: clear after expiry", count(e, WHEAT), 0)
+  g_fillTypeManager.getFillTypeByName = base
+end
+
 -- invariant: Livestock Boom already named MAIZE
 do
   local e = setup()
