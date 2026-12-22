@@ -130,6 +130,13 @@
 - [x] Contracts saved by an older build with a title in the name field are repaired when the save loads: the title is matched in the current language, else the saved fill type index is used (with a warning in the log). A product that is no longer installed stays unresolved, as before.
 - [~] Not proved: a save and reload in a German-language game (needs an in-game run); the Esc PDA contract form and the HUD were changed by reading the code, not run.
 
+## 2026-12-10: world events run on the game calendar (proposal #178, MD-A1)
+
+- [x] Each event kind has a rate per game year and a duration and cooldown in game months (about 0.7 starts a year in all, 4 to 14 months each) instead of about 1,090 starts a game year lasting minutes. One draw per game day crossed, on both economic models; nothing starts on raw `dt`. A days-per-month change in the middle of an event scales its remaining life and cooldown.
+- [x] Tests: `MD-A1-events_on_game_calendar_spec_test.lua` (88 rows; 36 fail on development before the file stops at the first row that needs the new code); battery `mutate_md_a1_events_calendar.cjs`.
+- [~] Not proved: in game, multiplayer, FarmTablet's minute display of a months-long event, UsedPlus reading of the duration.
+- Draft until the decisions on the proposal are made.
+
 ## 2026-12-12: a sale fills the oldest contract first, on both paths
 
 - [x] When a farm has two or more active contracts for the same product, a sale now always fills the oldest one first (the lowest contract number). Before, the order followed the table layout, so the older contract could default at its deadline while a newer one was full, and the Market Dynamics organic-premium path split the same sale a third way (contract 10 before contract 2).
