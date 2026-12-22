@@ -43,7 +43,8 @@ local DE = {
 
 local function newCoordinator()
     local fm = FuturesMarket.new()
-    g_MarketDynamics = { futuresMarket = fm }
+    -- The server check (MDMContractRequestEvent.cleanCreateParams) needs a market engine with a quote.
+    g_MarketDynamics = { futuresMarket = fm, marketEngine = { getPrice = function() return 0.5 end } }
     return { marketEngine = MarketEngine.new(), futuresMarket = fm, worldEvents = { registry = {}, active = {} }, settings = {} }
 end
 local sentNames = {}
