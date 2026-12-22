@@ -12,7 +12,7 @@
 -- Affected crops: ALL (wheat, barley, canola, corn, dryCorn, sunflower,
 --                      soybean, oat, potato, sugarbeet, silage)
 --
--- Duration: 5-10 in-game minutes | Cooldown: 120 in-game minutes | p = 0.02
+-- Duration: 4-8 game months | Cooldown: 12 game months | about 0.05 a year
 --
 -- Very rare (p=0.02), high-intensity floor (0.5), long cooldown — designed
 -- to feel like a true black-swan moment.
@@ -74,12 +74,12 @@ table.insert(MDM_pendingRegistrations, {
     id             = EVENT_ID,
     nameKey        = "mdm_event_financial_panic",
     name           = "Financial Panic",
-    probability    = 0.02,
+    ratePerYear    = 0.05,    -- expected starts per game year
     minIntensity   = 0.5,
     maxIntensity   = 1.0,
-    cooldownMs     = 120 * 60 * 1000,   -- 2 in-game hours
-    minDurationMs  =  5  * 60 * 1000,   -- 5-10 in-game minutes
-    maxDurationMs  = 10  * 60 * 1000,
+    cooldownMonths = 12,
+    minDurationMonths = 4,   -- game months, any days-per-month setting
+    maxDurationMonths = 8,
     onFire         = onFire,
     onExpire       = onExpire,
 })

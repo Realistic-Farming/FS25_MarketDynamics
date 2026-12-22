@@ -33,6 +33,7 @@ MDMUtil = {
   getMonotonicHour   = function(m) return math.floor((m or MONO_NOW) / 3600000) end,
   getMonotonicDay    = function(m) return math.floor((m or MONO_NOW) / 86400000) end,
   getMonthLengthScale = function() return 1 end,
+  getDaysPerMonth    = function() return 1 end,
   resolveEventName   = function(desc, _, id) return (desc and desc.name) or id or "?" end,
 }
 MessageType = { HOUR_CHANGED = 1, DAY_CHANGED = 2 }
@@ -60,7 +61,8 @@ MDMMarketSyncEvent = { sendToClients = function(includeHistory) sends[#sends + 1
 -- The engine's base price, read by the real refreshBasePrices.
 local BASE_FROM_ECONOMY = 150
 MDMGetVanillaPrice = function(_, fillTypeIndex) return fillTypeIndex == 2 and BASE_FROM_ECONOMY or nil end
-g_fillTypeManager = { getFillTypes = function() return { { index = 2 } } end }
+g_fillTypeManager = { getFillTypes = function() return { { index = 2 } } end,
+                      getFillTypeIndexByName = function(_, n) return n == "SILAGE" and 2 or nil end }
 
 local xmlStore = {}
 local function xmlHandle(t)
@@ -132,7 +134,9 @@ local function newMessageCenter()
 end
 
 local function stressed()
-  return { stressModifier = { fieldStress = { 0.9, 0.9, 0.1 } } }  -- 2 of 3 critical: strong pressure
+  return { fieldById = { [1] = { areaHa = 2, farmland = { id = 1 } }, [2] = { areaHa = 2, farmland = { id = 2 } }, [3] = { areaHa = 2, farmland = { id = 3 } } },
+             isFarmlandPlayerOwned = function() return true end,
+             stressModifier = { fieldStress = { [1] = 0.9, [2] = 0.9, [3] = 0.1 }, lastFruitTypeIndex = { [1] = 5, [2] = 5, [3] = 5 } } }  -- 2 of 3 equal owned cropped fields critical: strong pressure
 end
 
 local function newSession(opts)

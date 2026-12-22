@@ -27,9 +27,10 @@ Field Type Description
 id string Unique identifier. Prefix with your mod name to avoid collisions.
 nameKey string l10n key for the event name in the UI.
 name string Fallback English name if the l10n key is missing.
-probability float Chance to occur per tick (e.g., 0.03 for 3%).
+ratePerYear float Expected starts per game year while the event is free (for example 0.08). One draw is made per game day, so a year holds the same events at any days-per-month setting and time scale.
 minIntensity / maxIntensity float Bounds for the randomly generated intensity (0.0 to 1.0).
-cooldownMs integer Minimum time (in in-game milliseconds) before this event can fire again.
-minDurationMs / maxDurationMs integer Bounds for how long the event lasts (in in-game milliseconds).
+cooldownMonths number Minimum gap between two starts of this event, in game months.
+minDurationMonths / maxDurationMonths number Bounds for how long the event lasts, in game months.
+Older fields still work (probability per 5 game minutes times days per month; cooldownMs, minDurationMs and maxDurationMs in in-game milliseconds, times days per month). Their expected starts per game month stay the same, drawn once per game day, at most one new event per day. Use the month fields in new events.
 onFire / onExpire function Lifecycle callbacks (see Section 2).
 onLoad / getExtraData function Savegame persistence callbacks (see Section 2).
