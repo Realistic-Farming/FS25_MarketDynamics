@@ -147,6 +147,5 @@
 
 ## 2026-12-12: world events name maize MAIZE, not corn (MD-A3)
 
-- [x] The four crop lists name `maize` / `MAIZE`; `MDMEventConfig.hasBuiltInModifier` makes `applyExtra` and Trade Disruption's custom crops skip a fill type the event already holds.
+- [x] The five event crop lists name `maize` / `MAIZE` once and no `dryCorn` (R-166); `MDMEventConfig.hasBuiltInModifier` makes `applyExtra` and Trade Disruption's custom crops skip a fill type the event already holds.
 - [~] Owed: in-game check; Biofuel Initiative maize question.
-- [ ] The events can now stack on maize (Drought with Livestock Boom up to 1.35 x 1.40) with no cap (stack bound, MD-A2).

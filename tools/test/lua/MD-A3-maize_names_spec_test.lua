@@ -10,7 +10,8 @@
 -- registration table the files fill at load), the real MDMEventConfig.applyExtra and
 -- removeExtra, and the real Logger. The fill type manager and the price engine are
 -- stubs: no game behaviour is proved here. The fill type manager knows WHEAT and
--- MAIZE only (the base-game names; DRYCORN is a mod type).
+-- MAIZE (the base-game names) and, for the R-166 rows, a map that adds DRYCORN: the
+-- decision of 2026-12-15 maps corn and dryCorn to MAIZE in the event lists, once.
 
 Logging = { info = function() end, warning = function() end, error = function() end }
 local WHEAT, MAIZE = 2, 3
@@ -49,6 +50,27 @@ for _, id in ipairs({ "drought", "bumper_harvest", "trade_disruption", "financia
   events[id].onExpire(0.5)
   T.eq(id .. ": no maize modifier left after expiry", count(e, MAIZE), 0)
   T.eq(id .. ": no wheat modifier left after expiry", count(e, WHEAT), 0)
+end
+
+-- R-166: corn and dryCorn both map to MAIZE, deduped. On a map that does have a
+-- DRYCORN type, no list names it, and maize still carries exactly one modifier.
+do
+  local DRYCORN = 4
+  local base = g_fillTypeManager.getFillTypeByName
+  g_fillTypeManager.getFillTypeByName = function(self, name)
+    if name == "DRYCORN" then return { index = DRYCORN } end
+    return base(self, name)
+  end
+  for _, id in ipairs({ "drought", "bumper_harvest", "trade_disruption", "financial_panic", "livestock_boom" }) do
+    local e = setup()
+    e.prices[DRYCORN] = { modifiers = {} }
+    events[id].onFire(0.5)
+    T.eq("R-166 " .. id .. ": no modifier on a DRYCORN type", count(e, DRYCORN), 0)
+    T.eq("R-166 " .. id .. ": maize carries exactly one", count(e, MAIZE), 1)
+    events[id].onExpire(0.5)
+    T.eq("R-166 " .. id .. ": maize clear after expiry", count(e, MAIZE), 0)
+  end
+  g_fillTypeManager.getFillTypeByName = base
 end
 
 -- invariant: Livestock Boom already named MAIZE

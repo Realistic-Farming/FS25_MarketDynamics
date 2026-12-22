@@ -11,7 +11,7 @@
 
 local EVENT_ID = "bumper_harvest"
 
-local AFFECTED_CROPS = { "wheat", "barley", "maize", "dryCorn", "oat", "sorghum" }
+local AFFECTED_CROPS = { "wheat", "barley", "maize", "oat", "sorghum" }
 
 local function onFire(intensity)
     if not g_MarketDynamics then return end

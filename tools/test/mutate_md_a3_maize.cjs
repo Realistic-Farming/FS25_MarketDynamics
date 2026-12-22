@@ -1,5 +1,5 @@
 // Mutant battery for MD-A3 (maize names in the world events).
-// Usage: node tools/test/mutate_md_a1_events_calendar.cjs   (run from anywhere; restores every file)
+// Usage: node tools/test/mutate_md_a3_maize.cjs   (run from anywhere; restores every file)
 // Each mutant is applied alone, proved to have landed (hash), run against the suite,
 // and the file restored and hash-checked. KILLED = MD-A3 shows a failure or an error.
 const fs = require("fs"), cp = require("child_process"), crypto = require("crypto"), path = require("path");
@@ -9,13 +9,13 @@ const h = (s) => crypto.createHash("sha1").update(s).digest("hex").slice(0, 12);
 const DR = "src/events/DroughtEvent.lua", BH = "src/events/BumperHarvestEvent.lua", TD = "src/events/TradeDisruptionEvent.lua",
   FP = "src/events/FinancialPanicEvent.lua", LB = "src/events/LivestockBoomEvent.lua", EC = "src/MDMEventConfig.lua";
 const mutants = [
-  ["M1 drought names corn again", DR, '"canola", "maize", "dryCorn"', '"canola", "corn", "dryCorn"'],
-  ["M2 bumper harvest names corn again", BH, '"barley", "maize", "dryCorn"', '"barley", "corn", "dryCorn"'],
-  ["M3 trade disruption names corn again", TD, '"canola", "maize", "dryCorn"', '"canola", "corn", "dryCorn"'],
-  ["M4 financial panic names CORN again", FP, '"CANOLA", "MAIZE", "DRYCORN"', '"CANOLA", "CORN", "DRYCORN"'],
-  ["M5 financial panic drops maize", FP, '"CANOLA", "MAIZE", "DRYCORN"', '"CANOLA", "DRYCORN"'],
-  ["M6 trade disruption misspells maize", TD, '"canola", "maize", "dryCorn"', '"canola", "maze", "dryCorn"'],
-  ["M7 livestock boom loses maize", LB, '"SILAGE", "MAIZE", "DRYCORN"', '"SILAGE", "DRYCORN"'],
+  ["M1 drought names corn again", DR, '"canola", "maize", "sunflower"', '"canola", "corn", "sunflower"'],
+  ["M2 bumper harvest names corn again", BH, '"barley", "maize", "oat"', '"barley", "corn", "oat"'],
+  ["M3 trade disruption names corn again", TD, '"canola", "maize", "sunflower"', '"canola", "corn", "sunflower"'],
+  ["M4 financial panic names CORN again", FP, '"CANOLA", "MAIZE",', '"CANOLA", "CORN",'],
+  ["M5 financial panic drops maize", FP, '"CANOLA", "MAIZE",', '"CANOLA",'],
+  ["M6 trade disruption misspells maize", TD, '"canola", "maize", "sunflower"', '"canola", "maze", "sunflower"'],
+  ["M7 livestock boom loses maize", LB, '"SILAGE", "MAIZE"', '"SILAGE"'],
   ["M8 drought expiry removes the wrong id", DR, 'removeModifierById(fillType.index, EVENT_ID .. "_" .. cropName)', 'removeModifierById(fillType.index, EVENT_ID .. "_" .. cropName:upper())'],
   ["M9 custom crops are never skipped (applyExtra)", EC, 'if ft and not MDMEventConfig.hasBuiltInModifier(eventId, ft.index) then\n            g_MarketDynamics.marketEngine:addModifier', 'if ft then\n            g_MarketDynamics.marketEngine:addModifier'],
   ["M10 trade disruption custom crops are never skipped", TD, 'if fillType and not MDMEventConfig.hasBuiltInModifier(EVENT_ID, fillType.index) then', 'if fillType then'],
@@ -24,6 +24,13 @@ const mutants = [
   ["M13 the check reads the wrong event prefix", EC, 'local prefix = eventId .. "_"', 'local prefix = eventId .. "x"'],
   ["M14 the check looks at the wrong fill type", EC, 'engine.prices[fillTypeIndex]', 'engine.prices[3]'],
   ["M15 the check always finds one", EC, 'if not entry then return false end', 'if not entry then return true end\n    if true then return true end'],
+  ["M16 drought names dryCorn again", DR, '"maize", "sunflower"', '"maize", "dryCorn", "sunflower"'],
+  ["M17 bumper harvest names dryCorn again", BH, '"maize", "oat"', '"maize", "dryCorn", "oat"'],
+  ["M18 trade disruption names dryCorn again", TD, '"maize", "sunflower"', '"maize", "dryCorn", "sunflower"'],
+  ["M19 financial panic names DRYCORN again", FP, '"CANOLA", "MAIZE",', '"CANOLA", "MAIZE", "DRYCORN",'],
+  ["M20 livestock boom names DRYCORN again", LB, '"SILAGE", "MAIZE"', '"SILAGE", "MAIZE", "DRYCORN"'],
+  ["M21 drought names maize twice (not deduped)", DR, '"maize", "sunflower"', '"maize", "maize", "sunflower"'],
+  ["M22 livestock boom maps dryCorn to MAIZE without dedup", LB, '"SILAGE", "MAIZE"', '"SILAGE", "MAIZE", "MAIZE"'],
 ];
 
 let killed = 0, ran = 0;

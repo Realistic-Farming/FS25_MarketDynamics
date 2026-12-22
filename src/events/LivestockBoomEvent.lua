@@ -4,14 +4,14 @@
 -- Intensity 0-1 maps to a +15%..+40% price boost:
 --   factor = 1.15 + intensity * 0.25
 --
--- Affected crops: GRASS, SILAGE, MAIZE (CORN)
+-- Affected crops: GRASS, SILAGE, MAIZE
 -- Duration: 6-14 game months | Cooldown: 12 game months | about 0.08 a year
 --
 -- Author: tison (dev-1)
 
 local EVENT_ID = "livestock_boom"
 
-local AFFECTED_CROPS = { "GRASS_WINDROW", "SILAGE", "MAIZE", "DRYCORN" }
+local AFFECTED_CROPS = { "GRASS_WINDROW", "SILAGE", "MAIZE" }
 
 local function onFire(intensity)
     if not g_MarketDynamics then return end

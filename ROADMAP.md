@@ -133,7 +133,6 @@
 
 ## 2026-12-12: world events name maize MAIZE, not corn (MD-A3)
 
-- [x] Drought, Bumper Harvest, Trade Disruption and Financial Panic now move the maize price: their crop lists named `corn` and `CORN`, which are not FS25 fill types, so maize was skipped. A custom crop that an event's built-in list already holds is no longer applied a second time.
-- [x] Tests: `MD-A3-maize_names_spec_test.lua` (27 rows; 4 fail before the change); battery `mutate_md_a3_maize.cjs`, 15 of 15 killed.
+- [x] Drought, Bumper Harvest, Trade Disruption and Financial Panic now move the maize price: their crop lists named `corn` and `CORN`, which are not FS25 fill types, so maize was skipped. As decided on #178 (R-166), corn and dryCorn both map to `MAIZE` in the event lists, once each, Livestock Boom included. A custom crop that an event's built-in list already holds is not applied a second time.
+- [x] Tests: `MD-A3-maize_names_spec_test.lua` (42 rows; 13 fail before the change); battery `mutate_md_a3_maize.cjs`, 22 of 22 killed.
 - [~] Not proved: in game. Open for the maintainers: should Biofuel Initiative also move maize.
-- Draft: stacked on the calendar events change (#179).
