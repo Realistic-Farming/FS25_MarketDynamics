@@ -135,6 +135,13 @@
 - [x] Tests: `SCS-276-drought_loss_percent_spec_test.lua` (development fails 12 of 27), battery `tools/test/mutate_scs276_md_loss.py`, 11 of 11.
 - [~] Not proved: a multiplayer session, and a season played through to the price change.
 
+## 2026-12-10: world events run on the game calendar (proposal #178, MD-A1)
+
+- [x] Each event kind has a rate per game year and a duration and cooldown in game months (about 0.7 starts a year in all, 4 to 14 months each) instead of about 1,090 starts a game year lasting minutes. One draw per game day crossed, on both economic models; nothing starts on raw `dt`. A days-per-month change in the middle of an event scales its remaining life and cooldown.
+- [x] Tests: `MD-A1-events_on_game_calendar_spec_test.lua` (88 rows; 36 fail on development before the file stops at the first row that needs the new code); battery `mutate_md_a1_events_calendar.cjs`.
+- [~] Not proved: in game, multiplayer, FarmTablet's minute display of a months-long event, UsedPlus reading of the duration.
+- Draft until the decisions on the proposal are made.
+
 ## 2026-12-12: contract settlement messages reach every player of the owning farm
 
 - [x] When a futures contract is fulfilled or defaulted, the players of the farm that owns it now see the message with the amount the server booked, on a dedicated server and on a client as well. Before, the message was shown with the server machine's own player only: nobody on a dedicated server, only the host (for his own farm) on a listen server, never a client. The text is in the player's own language (new texts in all 26 language files, English where there is no translation yet) and names the product by its title in that language.
