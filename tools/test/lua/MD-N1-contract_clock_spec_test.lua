@@ -20,7 +20,9 @@ UPIntegration = { onContractCreated = function() end, save = function() end, loa
 MDMContractSyncEvent = { SYNC_UPDATE = 1, sendToClients = function() end }
 MoneyType = { OTHER = 0 }
 FSBaseMission = { INGAME_NOTIFICATION_OK = 1, INGAME_NOTIFICATION_CRITICAL = 2 }
-g_server = nil
+-- The settlement runs on a server, which the engine marks with g_server.
+g_server = { broadcastEvent = function() end }
+MDMContractNoticeEvent = { KIND_FULFILLED = 1, KIND_DEFAULTED = 2, announce = function() end }
 g_localPlayer = nil
 local DAY = 86400000.0
 local env = { currentDay = 1, currentMonotonicDay = 1, dayTime = 0 }
