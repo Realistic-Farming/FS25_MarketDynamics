@@ -112,16 +112,32 @@
 - [x] Bar `MD-B6-penalty_hint_spec_test.lua`, 18 rows (development fails all 18: the old text differs even at 15%; the false rows are 8% and 25%); battery 16 of 16.
 - [~] In game (owed): set the penalty to 8%, open the new-contract dialog and the PDA card, read the hint. Multiplayer client after a settings change.
 - [ ] Not done: the rate after the UsedPlus credit modifier; `mdm_default_penalty_hint` is unused and left in all language files.
+
 ## 2026-12-12: Contract Details writes "Locked price" once
 - [x] `MDMContractAdminDialog:_populate`: the price value cell is `MDMHUD.money(lockedPrice * 1000) .. " " .. unit`; `mdm_locked_price_fmt` keeps one reader, the new-contract summary.
 - [x] Bar `MD-B2-locked_price_label_spec_test.lua`, 10 rows (development fails 6 of them, and row A1 of the currency bar once it expects one label); battery 12 of 12.
 - [~] In game (owed): open Contract Details on an active contract and read the price row.
 - [ ] Not done: the value cell is 270 px wide (`MDMContractAdminDialog.xml:43`); a long amount in a wide currency was not measured.
+
 ## 2026-12-11: bcManaged kept in the own XML (persistence audit D11)
 
 - [x] `MarketSerializer:save` writes `#bcManaged` for each contract (the loader and the ledger block already carried it). Bar `MD-bcmanaged-own_xml_spec_test.lua` (development fails 4); battery `tools/test/mutate_md_bcmanaged.py`, 13 of 13.
 - [ ] Not changed here: the legacy event config migration ordering and the career-save hook question from the same audit row.
 - [~] In game (not run).
+
+## 2026-12-19: the modifier stack is bounded and crop stress lifts forage only (#190)
+
+- [x] `MarketEngine:_recalculate`: modifier product clamped to 0.60 to 1.80 (`MODIFIER_PRODUCT_MIN` and `_MAX`), bad factors skipped and logged once per id. `RWEIntegration`: forage names resolved at each check, share by area over owned cropped fields (`cs.fieldById`, `isFarmlandPlayerOwned`, `lastFruitTypeIndex`), `heldFactor` kept from the first autumn reading until the first spring reading and saved (`marketDynamics.cropStress#heldFactor`, ledger key `cropStressHeld`).
+- [x] Bar `MD-190-modifier_bound_forage_stress_spec_test.lua` (development fails 30 of 60 rows); battery 39 of 39.
+- [~] In game: see the pull request.
+- [x] Summer case decided on #203: the hold starts at the first reading in autumn and ends at the first spring reading; before autumn the lift follows the live stress.
+- [ ] Not done: README event table, the walk, the Random World Events term.
+
+## 2026-12-22: crop stress prices read the yield loss (Seasonal Crop Stress #276)
+
+- [x] `MDMExternalIntegration:_criticalShare` reads `1 - getYieldKeepFactor(fieldId)` against 0.21; nil (Seasonal Crop Stress switched off) is no loss; a build without the getter keeps `fieldStress` 0.70.
+- [~] Ship in the same release as Seasonal Crop Stress part D (SCS#293), or before it.
+- [ ] Open for the maintainers: the 0.21 line, and whether heat and frost loss should count (they do now).
 
 ## 2026-12-19: each selling station keeps its own price, the market multiplies it (#189)
 - [x] `PriceHook`: station price times `MarketEngine:getMarketFactor`, client returns the station price, `toolType` forwarded, MD-16 premium as a ratio on top (`Md16SalePhase.rateFor` returns the baseline as a second value), purchasable cap on R, futures record `getPrice` (the station read stands when Dynamic Prices is off or the fill type is untracked).

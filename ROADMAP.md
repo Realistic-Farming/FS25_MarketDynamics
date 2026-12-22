@@ -99,15 +99,30 @@
 - [x] The new-contract summary (the contract dialog and the PDA card) always said "Default penalty: 15% on unfulfilled qty", whatever the "Default Penalty" setting (8%, 15% or 25%) was. A default of 8% or 25% was settled at that rate, so the hint was false. The hint now reads "Default Penalty: <setting>%" from the same setting the settlement reads. It uses the existing `mdm_default_penalty` text, so no translation file changed; `mdm_default_penalty_hint` has no reader now and stays in the files.
 - [x] Bar `MD-B6-penalty_hint_spec_test.lua` from the dialog's own `_updateSummary` and the PDA card's own `onNcQty`; battery `mutate_md_b6_penalty_hint.py`, 16 of 16.
 - [~] Not proved: the hint drawn in game. When the UsedPlus integration is present its credit modifier scales the charged rate (`BCIntegration.lua:189`), and the hint shows the setting, not the scaled rate.
+
 ## 2026-12-12: Contract Details writes "Locked price" once
 - [x] The Contract Details dialog read "Locked price:  Locked price: 412 / 1,000L". The row has its own label cell ("Locked price:") and the value cell was filled with the text the new-contract summary uses, which carries its own label. The value cell now holds the amount and the unit ("412 / 1,000L"), the unit from the same text the Market screen uses (`mdm_screen_per_1000l`). The new-contract summary line is unchanged. No translation file changed.
 - [x] Bar `MD-B2-locked_price_label_spec_test.lua` from the dialog's own `_populate` and the contract dialog's `_updateSummary`; battery `mutate_md_b2_locked_label.py`, 12 of 12. The currency bar's row A1 had the doubled text written into its expected value and now expects the single label.
 - [~] Not proved: the dialog drawn in game (GUI text, no harness path to read a drawn element).
+
 ## 2026-12-11: a reload keeps a contract the base game pays
 
 - [x] A futures contract that the base game's mission system pays stays marked that way after a save and reload from Market Dynamics' own file, so Market Dynamics does not pay or fine it a second time.
 - [x] Tests: `MD-bcmanaged-own_xml_spec_test.lua` (development fails 4), battery 13 of 13.
 - [~] Not proved: in game.
+
+## 2026-12-19: the modifier stack is bounded and crop stress lifts forage only (#190, R-162)
+
+- [x] The product of every modifier on one fill type is held to 0.60 to 1.80 in `MarketEngine:_recalculate` before it multiplies base and volatility, for every writer of the stack (events, a player's crop list, other mods' events, crop stress, the Better Contracts spike). One event is never cut; stacked events saturate. A factor that is not a finite number above zero is skipped and logged once. The Random World Events consumer term composes above the bound, as decided.
+- [x] Crop stress lifts silage, grass windrow, dry grass windrow, straw, forage and chaff only, at today's +6% and +12%. The share is counted over player-owned fields that carry a crop, weighted by area, so the same stress prices the same before and after a reload. The lift follows the live stress before autumn; from the first reading in autumn the highest factor seen is held until the first spring reading (saved), so it outlasts the harvest through winter (R-162, summer case decided on #203).
+- [x] Bar `MD-190-modifier_bound_forage_stress_spec_test.lua`; battery `tools/test/mutate_md190_modifier_bound.py`.
+- [ ] Not here: the README event table (waits for the #178 decisions), the walk (price model step).
+
+## 2026-12-22: crop stress prices read the yield loss (Seasonal Crop Stress #276)
+
+- [x] A field now counts as critically stressed for the forage price lift when Seasonal Crop Stress takes 21% of its yield or more (drought, heat and frost together), whatever that mod's Max Yield Loss setting is. Before, it counted when the stress number reached 0.70, which is a share of that setting. 21% is 0.70 times the factory setting of 30%: a derived value, for the maintainers to confirm.
+- [x] Tests: `SCS-276-drought_loss_percent_spec_test.lua` (development fails 12 of 27), battery `tools/test/mutate_scs276_md_loss.py`, 11 of 11.
+- [~] Not proved: a multiplayer session, and a season played through to the price change.
 
 ## 2026-12-19: each selling station keeps its own price, the market multiplies it (#189)
 - [x] The sale price is the station's own price (its scale, the map season, its price wander and a great demand event) times the market factor R, instead of one price for the whole map. R is the market price over its base, 1.0 at a neutral market. A client shows the price the server streamed. `getPrice` still means the reference price. A futures delivery records that reference price on both paths, so the contract settles the market part and the player keeps the station difference. A fill type the shop sells (buying stations and shop pallets) never pays above its station price while R is above 1.

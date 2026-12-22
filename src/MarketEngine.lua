@@ -4,7 +4,7 @@
 -- Maintains price history (last 7 in-game days) per fillType.
 --
 -- Price model per fillType:
---   current = base * volatilityFactor * product(eventModifiers)
+--   current = base * volatilityFactor * clamp(product(eventModifiers), 0.60, 1.80)
 --
 --   base             — vanilla sell price, refreshed daily to track seasons
 --   volatilityFactor — running intraday + daily drift, clamped to [0.50, 2.00]
@@ -42,6 +42,12 @@ local INTRADAY_REVERSION   = 0.003  -- 0.3% pull toward 1.0 per tick
 local DAILY_REVERSION      = 0.02   -- 2% pull toward 1.0 per day (gentle, allows trends to persist)
 local VOLATILITY_MIN       = 0.50   -- hard floor: never less than 50% of base
 local VOLATILITY_MAX       = 2.00   -- hard ceiling: never more than 200% of base
+
+-- R-162 (issue #190): the product of every stack modifier on one fill type is held
+-- inside this band before it multiplies base and volatility. One event is never cut
+-- (every single factor lies inside 0.65 to 1.60); stacked events saturate.
+local MODIFIER_PRODUCT_MIN = 0.60
+local MODIFIER_PRODUCT_MAX = 1.80
 
 -- Price history
 local HISTORY_MAX_ENTRIES  = 7      -- last 7 in-game days
@@ -376,7 +382,7 @@ function MarketEngine:_applyDailyShift()
     end
 end
 
--- Recompute current = base * volatilityFactor * product(all event modifier factors).
+-- Recompute current = base * volatilityFactor * clamp(product(all modifier factors), 0.60, 1.80).
 -- On a pure client the received authoritative quote is retained: local modifier
 -- callbacks, seasonal reads and later RWE/SCS polling must not overwrite it
 -- (RSF-F203). Server-side composition is unchanged.
@@ -388,11 +394,26 @@ function MarketEngine:_recalculate(fillTypeIndex)
         return entry.current
     end
 
-    local factor = entry.volatilityFactor
+    -- R-162: one choke point for every writer of the stack (events, a player's crop
+    -- list, other mods' events, crop stress, the Better Contracts spike). A factor
+    -- that is not a finite number above zero is skipped and logged once; it is not
+    -- clamped to the floor, because a stray 0 would cut the price by 40 percent.
+    local modifierProduct = 1.0
     for _, mod in ipairs(entry.modifiers) do
-        factor = factor * mod.factor
+        local f = mod.factor
+        if type(f) == "number" and f == f and f > 0 and f < math.huge then
+            modifierProduct = modifierProduct * f
+        else
+            self._badFactorLogged = self._badFactorLogged or {}
+            local key = tostring(mod.id)
+            if not self._badFactorLogged[key] then
+                self._badFactorLogged[key] = true
+                MDMLog.warn(string.format("MarketEngine: modifier '%s' has factor %s, which is not a finite number above zero; skipped", key, tostring(f)))
+            end
+        end
     end
-    local currentPrice = entry.base * factor
+    modifierProduct = math.max(MODIFIER_PRODUCT_MIN, math.min(MODIFIER_PRODUCT_MAX, modifierProduct))
+    local currentPrice = entry.base * entry.volatilityFactor * modifierProduct
 
     -- [MD-16] baseThroughEvents = base * volatilityFactor * product(event factors).
     -- Named before the consumers compose, because the sale components have to
