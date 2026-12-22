@@ -11,6 +11,8 @@ MDMUtil = { getGameTime = function() return 1000 end, getMonotonicTime = functio
 MoneyType = { OTHER = 1 }
 FSBaseMission = { INGAME_NOTIFICATION_CRITICAL = 1 }
 g_localPlayer = nil
+-- Settlement notices have their own bar (MD-T7); this bar only reads the guards.
+MDMContractNoticeEvent = { KIND_FULFILLED = 1, KIND_DEFAULTED = 2, announce = function() end }
 g_i18n = { formatMoney = function(_, n) return tostring(n) end }
 g_modManager = { getModByName = function() return { version = "1" } end }
 
