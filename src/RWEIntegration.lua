@@ -15,7 +15,13 @@ MDMExternalIntegration = MDMExternalIntegration or {}
 MDMExternalIntegration.__index = MDMExternalIntegration
 
 local CS_MODIFIER_ID         = "cs_stress_pressure"
-local CS_CRITICAL_THRESHOLD  = 0.70                  -- field stress above this is "critical"
+-- A field is "critical" when Seasonal Crop Stress takes this share of its yield or more
+-- (1 - getYieldKeepFactor: drought, heat and frost). Derived, not measured: the old line,
+-- fieldStress 0.70, times that mod's factory Max Yield Loss 0.30
+-- (CropStressSettings DEFAULTS.maxYieldLoss, CropStressModifier.MAX_YIELD_LOSS).
+local CS_CRITICAL_LOSS       = 0.70 * 0.30
+local CS_LOSS_TOLERANCE      = 1e-9                  -- 1 - (1 - 0.21) is a hair under 0.21
+local CS_CRITICAL_THRESHOLD  = 0.70                  -- fieldStress line, only for a build with no getYieldKeepFactor
 local CS_MILD_FRACTION       = 0.25                  -- >25% critical fields → mild price pressure
 local CS_STRONG_FRACTION     = 0.55                  -- >55% critical fields → strong pressure
 
@@ -92,6 +98,16 @@ function MDMExternalIntegration:_forageIndices()
     return out
 end
 
+-- Whether one field counts as critical. getYieldKeepFactor answers nil while Seasonal
+-- Crop Stress is switched off: no loss then, not the stress it last stored.
+local function isCriticalField(cs, fieldStress, fieldId)
+    if type(cs.getYieldKeepFactor) ~= "function" then
+        return (tonumber(fieldStress[fieldId]) or 0) >= CS_CRITICAL_THRESHOLD
+    end
+    local keep = tonumber(cs:getYieldKeepFactor(fieldId))
+    return keep ~= nil and 1 - keep >= CS_CRITICAL_LOSS - CS_LOSS_TOLERANCE
+end
+
 -- Share of critical stress over the player-owned fields that carry a crop, weighted by
 -- area. Seasonal Crop Stress restores a 0 row for NPC fields and for bare land; those
 -- no longer dilute the share, so the same stress prices the same before and after a
@@ -117,10 +133,9 @@ function MDMExternalIntegration:_criticalShare()
         if area ~= nil and area > 0 and area < math.huge
            and lastCrop[fieldId] ~= nil
            and owned(fieldId) == true then
-            local stress = tonumber(modifier.fieldStress[fieldId]) or 0
             total = total + area
             count = count + 1
-            if stress >= CS_CRITICAL_THRESHOLD then critical = critical + area end
+            if isCriticalField(cs, modifier.fieldStress, fieldId) then critical = critical + area end
         end
     end
     return critical, total, count
