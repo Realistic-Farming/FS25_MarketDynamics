@@ -115,3 +115,9 @@
 - [x] A futures contract that the base game's mission system pays stays marked that way after a save and reload from Market Dynamics' own file, so Market Dynamics does not pay or fine it a second time.
 - [x] Tests: `MD-bcmanaged-own_xml_spec_test.lua` (development fails 4), battery 13 of 13.
 - [~] Not proved: in game.
+
+## 2026-12-22: crop stress prices read the yield loss (Seasonal Crop Stress #276)
+
+- [x] A field now counts as critically stressed for the forage price lift when Seasonal Crop Stress takes 21% of its yield or more (drought, heat and frost together), whatever that mod's Max Yield Loss setting is. Before, it counted when the stress number reached 0.70, which is a share of that setting. 21% is 0.70 times the factory setting of 30%: a derived value, for the maintainers to confirm.
+- [x] Tests: `SCS-276-drought_loss_percent_spec_test.lua` (development fails 12 of 27), battery `tools/test/mutate_scs276_md_loss.py`, 11 of 11.
+- [~] Not proved: a multiplayer session, and a season played through to the price change.

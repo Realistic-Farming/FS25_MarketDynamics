@@ -32,7 +32,7 @@ MUTATIONS = [
     ("F4-resolve-once", R, one("    local out = {}\n    local ftm = g_fillTypeManager\n", "    if self._fi then return self._fi end\n    local out = {}\n    self._fi = out\n    local ftm = g_fillTypeManager\n"), "the names are resolved at the first check only; a fill type registered later is never found"),
     ("F6-mild-5-percent", R, one("liveFactor = 1.06", "liveFactor = 1.05"), "the mild size changed"),
     ("F7-strong-15-percent", R, one("liveFactor = 1.12", "liveFactor = 1.15"), "the strong size changed"),
-    ("C1-count-not-area", R, one("total = total + area\n            count = count + 1\n            if stress >= CS_CRITICAL_THRESHOLD then critical = critical + area end", "total = total + 1\n            count = count + 1\n            if stress >= CS_CRITICAL_THRESHOLD then critical = critical + 1 end"), "fields counted, not area"),
+    ("C1-count-not-area", R, one("total = total + area\n            count = count + 1\n            if isCriticalField(cs, modifier.fieldStress, fieldId) then critical = critical + area end", "total = total + 1\n            count = count + 1\n            if isCriticalField(cs, modifier.fieldStress, fieldId) then critical = critical + 1 end"), "fields counted, not area"),
     ("C2-count-unowned", R, one("and owned(fieldId) == true then", "then"), "NPC land counts"),
     ("C3-count-bare-land", R, one("and lastCrop[fieldId] ~= nil\n", "\n"), "bare land dilutes the share"),
     ("C4-threshold-0.5", R, one("local CS_CRITICAL_THRESHOLD  = 0.70", "local CS_CRITICAL_THRESHOLD  = 0.50"), "critical threshold moved"),

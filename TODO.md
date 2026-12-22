@@ -130,3 +130,9 @@
 - [x] `MarketSerializer:save` writes `#bcManaged` for each contract (the loader and the ledger block already carried it). Bar `MD-bcmanaged-own_xml_spec_test.lua` (development fails 4); battery `tools/test/mutate_md_bcmanaged.py`, 13 of 13.
 - [ ] Not changed here: the legacy event config migration ordering and the career-save hook question from the same audit row.
 - [~] In game (not run).
+
+## 2026-12-22: crop stress prices read the yield loss (Seasonal Crop Stress #276)
+
+- [x] `MDMExternalIntegration:_criticalShare` reads `1 - getYieldKeepFactor(fieldId)` against 0.21; nil (Seasonal Crop Stress switched off) is no loss; a build without the getter keeps `fieldStress` 0.70.
+- [~] Ship in the same release as Seasonal Crop Stress part D (SCS#293), or before it.
+- [ ] Open for the maintainers: the 0.21 line, and whether heat and frost loss should count (they do now).
