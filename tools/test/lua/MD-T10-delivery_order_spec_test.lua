@@ -6,10 +6,12 @@
 -- Md16FuturesPlan.freeze / the wrapper installed over onCropDelivered.
 
 local now = 1000
-MDMUtil = { getGameTime = function() return now end }
+MDMUtil = { getGameTime = function() return now end, getMonotonicTime = function() return now end }
 UPIntegration = { save = function() end, load = function() end, onContractFulfilled = function() end, onContractDefaulted = function() end }
 g_localPlayer = nil
-g_server = nil
+-- The settlement runs on a server, which the engine marks with g_server.
+g_server = { broadcastEvent = function() end }
+MDMContractSyncEvent = { SYNC_UPDATE = 2, SYNC_REMOVE = 3, sendToClients = function() end }
 g_currentMission = { addMoney = function() end, missionInfo = {} }
 MoneyType = { OTHER = 1 }
 
