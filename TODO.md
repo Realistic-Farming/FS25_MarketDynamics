@@ -106,22 +106,42 @@
 - [ ] Known gap: a refused request is logged on the server only, the screen is not told.
 - [ ] Which product name a contract keeps (internal name, titles by index at display) is the fill type name fix (separate PR); this one only bounds the text.
 
-## 2026-12-12: contract clock (MD-N1)
-
-- [x] See ROADMAP.md of the same date. Stacked on the contract request trust PR: its deadline check moves to the same clock (never two clocks in one check).
-- [~] Owed: a multiplayer check of the clients' "days left" (probe `currentMonotonicDay` on a client after a days-per-month change); a single player run with a real days-per-month change across a season start.
-- [ ] Known gap: `BCIntegration.getDeliveryMs` reads `env.daysPerSeason`, which looks like the wrong field (`daysPerPeriod` is the verified one); not changed here.
-- [ ] Known gap: world event deadlines still use the legacy day count (`WorldEventSystem`), as do the incumbent's own timers.
-
-
 ## 2026-12-12: the new-contract penalty hint shows the penalty setting
 
 - [x] `MDMContractDialog:_updateSummary` and the PDA card's New Contract paint: hint is `mdm_default_penalty` plus the rounded percent of `settings.futuresPenalty` (15% when unset, as `FuturesMarket` does). The setting is synced to clients (`MDMSettingsSyncEvent`), so a client shows the server's value.
 - [x] Bar `MD-B6-penalty_hint_spec_test.lua`, 18 rows (development fails all 18: the old text differs even at 15%; the false rows are 8% and 25%); battery 16 of 16.
 - [~] In game (owed): set the penalty to 8%, open the new-contract dialog and the PDA card, read the hint. Multiplayer client after a settings change.
 - [ ] Not done: the rate after the UsedPlus credit modifier; `mdm_default_penalty_hint` is unused and left in all language files.
+
 ## 2026-12-12: Contract Details writes "Locked price" once
 - [x] `MDMContractAdminDialog:_populate`: the price value cell is `MDMHUD.money(lockedPrice * 1000) .. " " .. unit`; `mdm_locked_price_fmt` keeps one reader, the new-contract summary.
 - [x] Bar `MD-B2-locked_price_label_spec_test.lua`, 10 rows (development fails 6 of them, and row A1 of the currency bar once it expects one label); battery 12 of 12.
 - [~] In game (owed): open Contract Details on an active contract and read the price row.
 - [ ] Not done: the value cell is 270 px wide (`MDMContractAdminDialog.xml:43`); a long amount in a wide currency was not measured.
+
+## 2026-12-19: the modifier stack is bounded and crop stress lifts forage only (#190)
+
+- [x] `MarketEngine:_recalculate`: modifier product clamped to 0.60 to 1.80 (`MODIFIER_PRODUCT_MIN` and `_MAX`), bad factors skipped and logged once per id. `RWEIntegration`: forage names resolved at each check, share by area over owned cropped fields (`cs.fieldById`, `isFarmlandPlayerOwned`, `lastFruitTypeIndex`), `heldFactor` kept from the first autumn reading until the first spring reading and saved (`marketDynamics.cropStress#heldFactor`, ledger key `cropStressHeld`).
+- [x] Bar `MD-190-modifier_bound_forage_stress_spec_test.lua` (development fails 30 of 60 rows); battery 39 of 39.
+- [~] In game: see the pull request.
+- [x] Summer case decided on #203: the hold starts at the first reading in autumn and ends at the first spring reading; before autumn the lift follows the live stress.
+- [ ] Not done: README event table, the walk, the Random World Events term.
+
+## 2026-12-15: a farm keeps its newest 20 settled contracts (#184)
+
+- [x] Bar `MD-184-prune_settled_spec_test.lua` through the real `_fulfillContract` and `_defaultContract` and `checkExpiry`; battery `tools/test/mutate_md184_prune_settled.py`, 17 of 17 (also the two Better Contracts handlers).
+- [~] In game (owed): settle 21 contracts for one farm, save and reload, read the contract list and the next contract id.
+- [ ] Not done: sorting the screens (the maintainers said it is a separate change if wanted).
+
+## 2026-12-22: crop stress prices read the yield loss (Seasonal Crop Stress #276)
+
+- [x] `MDMExternalIntegration:_criticalShare` reads `1 - getYieldKeepFactor(fieldId)` against 0.21; nil (Seasonal Crop Stress switched off) is no loss; a build without the getter keeps `fieldStress` 0.70.
+- [~] Ship in the same release as Seasonal Crop Stress part D (SCS#293), or before it.
+- [ ] Open for the maintainers: the 0.21 line, and whether heat and frost loss should count (they do now).
+
+## 2026-12-12: contract clock (MD-N1)
+
+- [x] See ROADMAP.md of the same date. Stacked on the contract request trust PR: its deadline check moves to the same clock (never two clocks in one check).
+- [~] Owed: a multiplayer check of the clients' "days left" (probe `currentMonotonicDay` on a client after a days-per-month change); a single player run with a real days-per-month change across a season start.
+- [ ] Known gap: `BCIntegration.getDeliveryMs` reads `env.daysPerSeason`, which looks like the wrong field (`daysPerPeriod` is the verified one); not changed here.
+- [ ] Known gap: world event deadlines still use the legacy day count (`WorldEventSystem`), as do the incumbent's own timers.
