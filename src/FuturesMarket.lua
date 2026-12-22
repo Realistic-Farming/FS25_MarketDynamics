@@ -70,13 +70,13 @@ function FuturesMarket.internalName(fillTypeIndex)
 end
 
 function FuturesMarket:createContract(params)
-    local id = self.nextId
-    self.nextId = self.nextId + 1
-
     -- A save resolves the product by its internal name, so that is what is
     -- stored. A caller may pass the display title (both contract screens did):
     -- it is replaced here, where every creation path passes.
     params.fillTypeName = FuturesMarket.internalName(params.fillTypeIndex) or params.fillTypeName
+
+    local id = self.nextId
+    self.nextId = self.nextId + 1
 
     local now = MDMUtil.getGameTime()
     local contract = {
