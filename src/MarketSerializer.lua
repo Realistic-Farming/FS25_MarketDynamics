@@ -240,6 +240,13 @@ function MarketSerializer:save(coordinator)
             coordinator.marketEngine.volatilityScale or 1.0)
     end
 
+    -- Forage lift of crop stress, held in autumn and winter (issue #190). String, like the
+    -- times above: the engine's float truncation must not turn 1.06 into 1.0600000023.
+    local held = coordinator.rweIntegration and coordinator.rweIntegration.heldFactor
+    if held then
+        xmlFile:setString("marketDynamics.cropStress#heldFactor", tostring(held))
+    end
+
     -- ── Integration state ────────────────────────────────────────────────
     UPIntegration.save(xmlFile, "marketDynamics.upIntegration")
 
@@ -556,6 +563,12 @@ function MarketSerializer:load(coordinator)
         end
     end
 
+    -- Forage lift of crop stress held in autumn and winter (issue #190).
+    if coordinator and coordinator.rweIntegration then
+        local heldStr = xmlFile:getString("marketDynamics.cropStress#heldFactor")
+        if heldStr then coordinator.rweIntegration:restoreHeld(heldStr) end
+    end
+
     -- ── Integration state ─────────────────────────────────────────────────
     UPIntegration.load(xmlFile, "marketDynamics.upIntegration")
 
@@ -649,6 +662,9 @@ function MarketSerializer:toTable(coordinator)
         out.volatilityScale = coordinator.marketEngine.volatilityScale or 1.0
     end
     out.prices = prices
+    if coordinator.rweIntegration and coordinator.rweIntegration.heldFactor then
+        out.cropStressHeld = tostring(coordinator.rweIntegration.heldFactor)
+    end
 
     -- World-event cooldowns (array of { id, lastFiredAt-as-string,
 -- lastFiredMonotonicMs-as-string-or-nil }). Never-fired stays a missing record.
@@ -747,6 +763,9 @@ function MarketSerializer:applyTable(coordinator, data)
         if data.volatilityScale and data.volatilityScale > 0 then
             coordinator.marketEngine.volatilityScale = data.volatilityScale
         end
+    end
+    if data.cropStressHeld ~= nil and coordinator.rweIntegration then
+        coordinator.rweIntegration:restoreHeld(data.cropStressHeld)
     end
     logLegacy("ledger", legacyPriceRows, legacyContracts)
 

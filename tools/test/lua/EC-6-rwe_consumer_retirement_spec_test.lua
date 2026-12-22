@@ -142,7 +142,10 @@ group("X", function()
   local mdm = newCoordinator()
   local rwe = { EVENT_STATE = { activeEvent = "market_boom" } }
   g_currentMission.randomWorldEvents = rwe
-  g_currentMission.cropStressManager = { stressModifier = { fieldStress = { 0.9, 0.9, 0.1 } } }
+  g_fillTypeManager = { getFillTypeIndexByName = function(_, n) return n == "SILAGE" and 2 or nil end }
+  g_currentMission.cropStressManager = { fieldById = { [1] = { areaHa = 2, farmland = { id = 1 } }, [2] = { areaHa = 2, farmland = { id = 2 } }, [3] = { areaHa = 2, farmland = { id = 3 } } },
+             isFarmlandPlayerOwned = function() return true end,
+             stressModifier = { fieldStress = { [1] = 0.9, [2] = 0.9, [3] = 0.1 }, lastFruitTypeIndex = { [1] = 5, [2] = 5, [3] = 5 } } }
   mdm.rweIntegration:detect()
   T.eq("X1 detection binds no RandomWorldEvents manager", mdm.rweIntegration.rweManager, nil)
   T.ok("X2 [reached] the SeasonalCropStress half of the same bridge was detected", mdm.rweIntegration.cropStressManager ~= nil)
