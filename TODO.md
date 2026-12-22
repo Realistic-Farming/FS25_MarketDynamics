@@ -134,6 +134,26 @@
 - [~] In game (owed): two contracts for one product, one sale across both.
 - [ ] Open for the maintainers: oldest first (written rule) or nearest deadline first.
 
+## 2026-12-19: the modifier stack is bounded and crop stress lifts forage only (#190)
+
+- [x] `MarketEngine:_recalculate`: modifier product clamped to 0.60 to 1.80 (`MODIFIER_PRODUCT_MIN` and `_MAX`), bad factors skipped and logged once per id. `RWEIntegration`: forage names resolved at each check, share by area over owned cropped fields (`cs.fieldById`, `isFarmlandPlayerOwned`, `lastFruitTypeIndex`), `heldFactor` kept from the first autumn reading until the first spring reading and saved (`marketDynamics.cropStress#heldFactor`, ledger key `cropStressHeld`).
+- [x] Bar `MD-190-modifier_bound_forage_stress_spec_test.lua` (development fails 30 of 60 rows); battery 39 of 39.
+- [~] In game: see the pull request.
+- [x] Summer case decided on #203: the hold starts at the first reading in autumn and ends at the first spring reading; before autumn the lift follows the live stress.
+- [ ] Not done: README event table, the walk, the Random World Events term.
+
+## 2026-12-15: a farm keeps its newest 20 settled contracts (#184)
+
+- [x] Bar `MD-184-prune_settled_spec_test.lua` through the real `_fulfillContract` and `_defaultContract` and `checkExpiry`; battery `tools/test/mutate_md184_prune_settled.py`, 17 of 17 (also the two Better Contracts handlers).
+- [~] In game (owed): settle 21 contracts for one farm, save and reload, read the contract list and the next contract id.
+- [ ] Not done: sorting the screens (the maintainers said it is a separate change if wanted).
+
+## 2026-12-22: crop stress prices read the yield loss (Seasonal Crop Stress #276)
+
+- [x] `MDMExternalIntegration:_criticalShare` reads `1 - getYieldKeepFactor(fieldId)` against 0.21; nil (Seasonal Crop Stress switched off) is no loss; a build without the getter keeps `fieldStress` 0.70.
+- [~] Ship in the same release as Seasonal Crop Stress part D (SCS#293), or before it.
+- [ ] Open for the maintainers: the 0.21 line, and whether heat and frost loss should count (they do now).
+
 ## 2026-12-12: contract settlement messages reach every player of the owning farm
 
 - [x] New `MDMContractNoticeEvent` (farm, kind, fill type index and name, delivered, quantity, net amount). `FuturesMarket:_fulfillContract` and `_defaultContract` call `MDMContractNoticeEvent.announce`: the server shows it for its own local player once and broadcasts it with no local-run flag; a client shows it only when its player belongs to the contract's farm. Registered in `modDesc.xml`.
