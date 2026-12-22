@@ -27,6 +27,8 @@ g_localPlayer = nil
 g_server = {}
 MoneyType = { OTHER = 1 }
 g_modManager = { getModByName = function() return nil end }
+-- Settlement notices have their own bar (MD-T7); this bar only reads pruning.
+MDMContractNoticeEvent = { KIND_FULFILLED = 1, KIND_DEFAULTED = 2, announce = function() end }
 
 local function newMarket() return FuturesMarket.new() end
 local function make(m, farmId, bc)
