@@ -146,6 +146,12 @@
 - [~] Owed: in game, multiplayer: a client admin changes Event Frequency in the event-settings dialog, then opens F5 and sees the new value.
 - [ ] Known gap: a NetworkSync client gets settings only after an event-settings change (no settings in the NetworkSync state array).
 
+## 2026-12-10: world events run on the game calendar (proposal #178, MD-A1)
+
+- [x] `WorldEventSystem:stepDays(n)`, `_syncPeriodLength`, descriptor fields `ratePerYear`, `cooldownMonths`, `minDurationMonths`, `maxDurationMonths` (old fields still work); the ten event files carry the new values; `_advanceEventDays` replaces the 5 minute event phase; default model draws on `DAY_CHANGED`; event expiry reads the monotonic deadline on both models.
+- [~] Owed: in-game check; FarmTablet remaining-time display (other mod); decision 3 (Rare = 0.15), decision 6 (reload re-roll), maize names (MD-A3), stack bound (MD-A2), price tick (MD-A4).
+- [ ] Third-party events with the old fields keep minute durations until their authors move to the month fields.
+
 ## 2026-12-12: settings sync admin gate
 
 - [x] `MDMSettingsSyncEvent.isAdminConnection` (host connection, or `getUserByConnection(connection):getIsMasterUser()` inside a pcall) replaces the farm-manager test in `run`; a refused sender gets the server's settings back.

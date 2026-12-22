@@ -131,6 +131,13 @@
 - [~] Not proved: a multiplayer session.
 - Not here: with NetworkSync installed the join request is skipped and its state array carries no settings, so such a client gets the settings only after an event-settings change.
 
+## 2026-12-10: world events run on the game calendar (proposal #178, MD-A1)
+
+- [x] Each event kind has a rate per game year and a duration and cooldown in game months (about 0.7 starts a year in all, 4 to 14 months each) instead of about 1,090 starts a game year lasting minutes. One draw per game day crossed, on both economic models; nothing starts on raw `dt`. A days-per-month change in the middle of an event scales its remaining life and cooldown.
+- [x] Tests: `MD-A1-events_on_game_calendar_spec_test.lua` (88 rows; 36 fail on development before the file stops at the first row that needs the new code); battery `mutate_md_a1_events_calendar.cjs`.
+- [~] Not proved: in game, multiplayer, FarmTablet's minute display of a months-long event, UsedPlus reading of the duration.
+- Draft until the decisions on the proposal are made.
+
 ## 2026-12-12: only a server admin can change the server-wide settings (#183 stack)
 
 - [x] `MDMSettingsSyncEvent:run` on the server accepted a settings sync from any farm manager. Every farm owner is the manager of his own farm, so any player's client could rewrite the one settings table for the whole server (prices on or off, futures penalty, events, experimental systems). The server now accepts it only from the host's own connection or a master user, the same test FS25_SettingsHub uses for its admin event, and answers a refused sender with the server's settings. The F5 panel, the event-settings dialog and SettingsHub already meant this.
