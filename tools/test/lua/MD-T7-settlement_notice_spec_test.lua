@@ -208,17 +208,19 @@ group("E", function()
     fm.contracts[id].bcManaged = true
     expire(fm)
     T.eq("E2 nor does a BetterContracts-managed default", #BROADCASTS, 0)
-    -- A pure client never settles.
+    -- A pure client never settles. The engine marks a client by g_server == nil.
     install(EN_M, 2, true); reset()
     fm, id = newContract(2, 1000, 0.5)
     g_currentMission.isServer, g_currentMission.isClient = false, true
+    g_server = nil
     expire(fm)
     T.eq("E3 a pure client does not settle, so nothing is announced", #BROADCASTS, 0)
     T.eq("E4 and the contract stays active", fm.contracts[id].status, "active")
-    -- Single player without a server table at all (old test rigs): the local notice still shows.
+    -- The announce itself, without a server object: the local notice shows, nothing is sent.
+    -- (A settlement never runs there, so this calls announce directly.)
     install(EN_M, 1, false); reset()
-    fm, id = newContract(1, 1000, 0.5)
-    fm:recordDelivery(id, 1000, 0.3)
+    MDMContractNoticeEvent.announce({ farmId = 1, kind = MDMContractNoticeEvent.KIND_FULFILLED,
+        fillTypeIndex = 12, fillTypeName = "SUGARBEET", delivered = 1000, quantity = 1000, net = 200 })
     T.eq("E5 without a server object the local player still sees the notice once", #NOTES, 1)
     T.eq("E6 and nothing is broadcast", #BROADCASTS, 0)
 end)
