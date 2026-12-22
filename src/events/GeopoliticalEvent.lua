@@ -7,7 +7,7 @@
 --   Staples (wheat, barley):       +15%..+45%  factor = 1.15 + intensity * 0.30
 --   Energy crops (canola, sunflower): +20%..+55%  factor = 1.20 + intensity * 0.35
 --
--- Duration: 15-25 in-game minutes | Cooldown: 60 in-game minutes | p = 0.04
+-- Duration: 6-14 game months | Cooldown: 12 game months | about 0.05 a year
 --
 -- Author: tison (dev-1)
 
@@ -79,12 +79,12 @@ table.insert(MDM_pendingRegistrations, {
     id             = EVENT_ID,
     nameKey        = "mdm_event_geopolitical",
     name           = "Geopolitical Crisis",
-    probability    = 0.04,
+    ratePerYear    = 0.05,    -- expected starts per game year
     minIntensity   = 0.4,
     maxIntensity   = 1.0,
-    cooldownMs     = 60 * 60 * 1000,
-    minDurationMs  = 15 * 60 * 1000,   -- 15-25 in-game minutes
-    maxDurationMs  = 25 * 60 * 1000,
+    cooldownMonths = 12,
+    minDurationMonths = 6,   -- game months, any days-per-month setting
+    maxDurationMonths = 14,
     onFire         = onFire,
     onExpire       = onExpire,
 })
