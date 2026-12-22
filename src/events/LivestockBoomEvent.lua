@@ -5,7 +5,7 @@
 --   factor = 1.15 + intensity * 0.25
 --
 -- Affected crops: GRASS, SILAGE, MAIZE (CORN)
--- Duration: 20-40 in-game minutes | Cooldown: 90 in-game minutes | p = 0.04
+-- Duration: 6-14 game months | Cooldown: 12 game months | about 0.08 a year
 --
 -- Author: tison (dev-1)
 
@@ -58,12 +58,12 @@ table.insert(MDM_pendingRegistrations, {
     id             = EVENT_ID,
     nameKey        = "mdm_event_livestock_boom",
     name           = "Livestock Feed Boom",
-    probability    = 0.04,
+    ratePerYear    = 0.08,    -- expected starts per game year
     minIntensity   = 0.4,
     maxIntensity   = 1.0,
-    cooldownMs     = 90 * 60 * 1000,   -- 1.5 hours
-    minDurationMs  = 20 * 60 * 1000,   -- 20-40 minutes
-    maxDurationMs  = 40 * 60 * 1000,
+    cooldownMonths = 12,
+    minDurationMonths = 6,   -- game months, any days-per-month setting
+    maxDurationMonths = 14,
     onFire         = onFire,
     onExpire       = onExpire,
 })
