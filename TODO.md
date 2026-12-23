@@ -152,6 +152,12 @@
 - [ ] Known gap: `BCIntegration.getDeliveryMs` reads `env.daysPerSeason`, which looks like the wrong field (`daysPerPeriod` is the verified one); not changed here.
 - [ ] Known gap: world event deadlines still use the legacy day count (`WorldEventSystem`), as do the incumbent's own timers.
 
+## 2026-12-12: mdmEvent and mdmExpire run only on the server
+
+- [x] `isEventOwner` gate in `src/AdminCommands.lua` (`g_currentMission:getIsServer()`); read-only commands unchanged. Bar `MD-E9-console_server_gate_spec_test.lua`; battery `tools/test/mutate_md_e9_console_gate.py`.
+- [ ] Not changed: a remote admin firing events on a dedicated server (needs a network event); the dialog force button; its text names `mdmForceEvent`, which does not exist.
+- [~] In game (not run).
+
 ## 2026-12-12: "Rare" event frequency is 0.5 everywhere (MD-E8)
 
 - [x] Rare = 0.5 in `SettingsUI.lua`, `MDMEventSettingsDialog.lua`, `MdRfPdaGuest.lua`, the translations and the hub label; `findOptionIndex` with a 0.005 tolerance; `MarketSerializer:load` maps a saved 0.15 or 0.4 (within 0.01) to 0.5.

@@ -139,6 +139,12 @@
 - [x] Bar `MD-N1-contract_clock_spec_test.lua` (from `createContract`, `onCropDelivered`, `checkExpiry`, `MarketDynamics:update`, `MarketSerializer` save, load, `toTable` and `applyTable`) and two rows in the MD-16 wiring bar; battery `tools/test/mutate_md_n1_contract_clock.py`.
 - [~] Not proved: the screens' "days left" on a multiplayer client (needs the client's `currentMonotonicDay`), and a real days-per-month change in game.
 
+## 2026-12-12: mdmEvent and mdmExpire run only on the server
+
+- [x] On a multiplayer client the two console commands now refuse with one line. Before, they changed only that client's own event list and the server never heard of it.
+- [x] Tests: `MD-E9-console_server_gate_spec_test.lua` (development fails 7 of 14), battery 12 of 12.
+- [~] Not proved: in game, multiplayer.
+
 ## 2026-12-12: "Rare" event frequency is 0.5 everywhere (MD-E8)
 
 - [x] Rare is 0.5, as decided on #178 (R-161), in the F5 panel, the event settings dialog, the Esc card, the tooltips and the settings hub label. A save that holds 0.15 or 0.4 (the two earlier "Rare" values) loads as 0.5. The panel matches an option within a small tolerance, so a reloaded futures penalty of 15% no longer shows as 8%.
