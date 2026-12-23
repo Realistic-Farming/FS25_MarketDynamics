@@ -152,6 +152,12 @@
 - [ ] Known gap: `BCIntegration.getDeliveryMs` reads `env.daysPerSeason`, which looks like the wrong field (`daysPerPeriod` is the verified one); not changed here.
 - [ ] Known gap: world event deadlines still use the legacy day count (`WorldEventSystem`), as do the incumbent's own timers.
 
+## 2026-12-12: mdmEvent and mdmExpire run only on the server
+
+- [x] `isEventOwner` gate in `src/AdminCommands.lua` (`g_currentMission:getIsServer()`); read-only commands unchanged. Bar `MD-E9-console_server_gate_spec_test.lua`; battery `tools/test/mutate_md_e9_console_gate.py`.
+- [ ] Not changed: a remote admin firing events on a dedicated server (needs a network event); the dialog force button; its text names `mdmForceEvent`, which does not exist.
+- [~] In game (not run).
+
 ## 2026-12-12: a contract keeps its product across save and load (#176)
 
 - [x] `FuturesMarket:createContract` replaces the caller's name with the registry's internal name; both contract screens send it too. `FuturesMarket.displayName` is the one place that turns a contract into text (title by index, stored name when the index is unresolved); the HUD, the market list, the PDA rows, the admin dialog, the settlement messages and the UsedPlus deal name use it.
