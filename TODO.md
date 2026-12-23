@@ -152,6 +152,12 @@
 - [ ] Known gap: `BCIntegration.getDeliveryMs` reads `env.daysPerSeason`, which looks like the wrong field (`daysPerPeriod` is the verified one); not changed here.
 - [ ] Known gap: world event deadlines still use the legacy day count (`WorldEventSystem`), as do the incumbent's own timers.
 
+## 2026-12-12: mdmEvent and mdmExpire run only on the server
+
+- [x] `isEventOwner` gate in `src/AdminCommands.lua` (`g_currentMission:getIsServer()`); read-only commands unchanged. Bar `MD-E9-console_server_gate_spec_test.lua`; battery `tools/test/mutate_md_e9_console_gate.py`.
+- [ ] Not changed: a remote admin firing events on a dedicated server (needs a network event); the dialog force button; its text names `mdmForceEvent`, which does not exist.
+- [~] In game (not run).
+
 ## 2026-12-12: settings sync keeps one settings table
 
 - [x] `MDMSettingsSyncEvent.applyServerWide` copies the server-wide keys (table values as copies) into the live table on both the client and the server branch of `run`; `SERVER_WIDE_KEYS` and `PERSONAL_KEYS` name the two groups.

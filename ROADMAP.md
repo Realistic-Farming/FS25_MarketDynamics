@@ -139,6 +139,12 @@
 - [x] Bar `MD-N1-contract_clock_spec_test.lua` (from `createContract`, `onCropDelivered`, `checkExpiry`, `MarketDynamics:update`, `MarketSerializer` save, load, `toTable` and `applyTable`) and two rows in the MD-16 wiring bar; battery `tools/test/mutate_md_n1_contract_clock.py`.
 - [~] Not proved: the screens' "days left" on a multiplayer client (needs the client's `currentMonotonicDay`), and a real days-per-month change in game.
 
+## 2026-12-12: mdmEvent and mdmExpire run only on the server
+
+- [x] On a multiplayer client the two console commands now refuse with one line. Before, they changed only that client's own event list and the server never heard of it.
+- [x] Tests: `MD-E9-console_server_gate_spec_test.lua` (development fails 7 of 14), battery 12 of 12.
+- [~] Not proved: in game, multiplayer.
+
 ## 2026-12-12: a received settings sync changes the live settings table instead of replacing it
 
 - [x] `MDMSettingsSyncEvent:run` replaced `g_MarketDynamics.settings` with the received table, on a client at every sync (at join and after each event-settings change) and on the server after a client admin's change. The F5 panel holds the original table, so after the first sync it showed old values and its edits went to a table no code reads. The sync now copies the eight server-wide fields (`pricesEnabled`, `useRealDays`, `futuresPenalty`, `eventsEnabled`, `eventFrequency`, `experimentalSystems`, `disabledEvents`, `eventCustomFillTypes`) into the existing table.
