@@ -82,6 +82,12 @@
 - [x] The captured-origin organic premium now pays at a station sale: a load StockGuard captured with SoilFertilizer's harvestOrganicOriginV1 on it earns up to 20% for its proved organic share, and a known suitable SG-3 grade A or B adds 15% or 5% beside it. Contract litres keep their baseline. A load with no proved facts pays exactly what it paid before.
 - Not here: the load-value preview and its Esc surface (Wizard craft), production-point and Dairy paths, and SG-4. The in-game check is the TESTING.md row for this PR.
 
+## 2026-12-11: a reload keeps a contract the base game pays
+
+- [x] A futures contract that the base game's mission system pays stays marked that way after a save and reload from Market Dynamics' own file, so Market Dynamics does not pay or fine it a second time.
+- [x] Tests: `MD-bcmanaged-own_xml_spec_test.lua` (development fails 4), battery 13 of 13.
+- [~] Not proved: in game.
+
 ## 2026-12-12: the server decides who may act on a contract and what a new contract says
 
 - [x] A request to create a futures contract is no longer taken as sent. The server checks the farm (a player creates for his own farm only; being the manager of one farm gave a right on every farm before), takes the locked price from its own quote instead of the price the client sends, bounds the product name to 64 characters and refuses a product that is not a registered fill type, and refuses a quantity that is not in (0, 100,000,000] litres and a deadline that is not later than now, or is more than 3650 days away (times the server time scale for real-day contracts), or does not fit the Int32 seconds of the wire.
@@ -101,12 +107,6 @@
 - [x] Bar `MD-B2-locked_price_label_spec_test.lua` from the dialog's own `_populate` and the contract dialog's `_updateSummary`; battery `mutate_md_b2_locked_label.py`, 12 of 12. The currency bar's row A1 had the doubled text written into its expected value and now expects the single label.
 - [~] Not proved: the dialog drawn in game (GUI text, no harness path to read a drawn element).
 
-## 2026-12-11: a reload keeps a contract the base game pays
-
-- [x] A futures contract that the base game's mission system pays stays marked that way after a save and reload from Market Dynamics' own file, so Market Dynamics does not pay or fine it a second time.
-- [x] Tests: `MD-bcmanaged-own_xml_spec_test.lua` (development fails 4), battery 13 of 13.
-- [~] Not proved: in game.
-
 ## 2026-12-19: the modifier stack is bounded and crop stress lifts forage only (#190, R-162)
 
 - [x] The product of every modifier on one fill type is held to 0.60 to 1.80 in `MarketEngine:_recalculate` before it multiplies base and volatility, for every writer of the stack (events, a player's crop list, other mods' events, crop stress, the Better Contracts spike). One event is never cut; stacked events saturate. A factor that is not a finite number above zero is skipped and logged once. The Random World Events consumer term composes above the bound, as decided.
@@ -118,6 +118,12 @@
 
 - [x] `FuturesMarket:_pruneSettled`, called on the server at the end of each settlement (fulfilled, defaulted, and the BC-managed early returns): per farm, the 20 newest settled contracts (by id) stay, older ones go, with one `SYNC_REMOVE` per pruned id. Active contracts are never touched. The screens are unchanged. An existing save keeps its history until its next settlement; nothing is pruned at load. Decided on issue #184 (N = 20).
 
+## 2026-12-22: crop stress prices read the yield loss (Seasonal Crop Stress #276)
+
+- [x] A field now counts as critically stressed for the forage price lift when Seasonal Crop Stress takes 21% of its yield or more (drought, heat and frost together), whatever that mod's Max Yield Loss setting is. Before, it counted when the stress number reached 0.70, which is a share of that setting. 21% is 0.70 times the factory setting of 30%: a derived value, for the maintainers to confirm.
+- [x] Tests: `SCS-276-drought_loss_percent_spec_test.lua` (development fails 12 of 27), battery `tools/test/mutate_scs276_md_loss.py`, 11 of 11.
+- [~] Not proved: a multiplayer session, and a season played through to the price change.
+
 ## 2026-12-10: world events run on the game calendar (proposal #178, MD-A1)
 
 - [x] Each event kind has a rate per game year and a duration and cooldown in game months (about 0.7 starts a year in all, 4 to 14 months each) instead of about 1,090 starts a game year lasting minutes. One draw per game day crossed, on both economic models; nothing starts on raw `dt`. A days-per-month change in the middle of an event scales its remaining life and cooldown.
@@ -125,11 +131,13 @@
 - [~] Not proved: in game, multiplayer, FarmTablet's minute display of a months-long event, UsedPlus reading of the duration.
 - Draft until the decisions on the proposal are made.
 
-## 2026-12-22: crop stress prices read the yield loss (Seasonal Crop Stress #276)
+## 2026-12-12: contracts and the update guard follow game time forward only
 
-- [x] A field now counts as critically stressed for the forage price lift when Seasonal Crop Stress takes 21% of its yield or more (drought, heat and frost together), whatever that mod's Max Yield Loss setting is. Before, it counted when the stress number reached 0.70, which is a share of that setting. 21% is 0.70 times the factory setting of 30%: a derived value, for the maintainers to confirm.
-- [x] Tests: `SCS-276-drought_loss_percent_spec_test.lua` (development fails 12 of 27), battery `tools/test/mutate_scs276_md_loss.py`, 11 of 11.
-- [~] Not proved: a multiplayer session, and a season played through to the price change.
+- [x] A contract's start and deadline, the delivery match, the MD-16 sale frame, the BetterContracts deadline, the server's deadline check and the "days left" displays now read the monotonic clock (`MDMUtil.getMonotonicTime`). They read the legacy day count before, which the engine re-maps when days per month change: after a 3 to 1 change a sale no longer counted toward a contract made before it, and a raise could default a contract at once.
+- [x] The "wait after load" guard compares the monotonic clock with the save time on that clock (`marketDynamics#contractClockTime`, both save versions) and is cleared at the first pass. Before, `update` returned on every frame while the legacy day count was below the saved one, up to several game months.
+- [x] Old saves: a save without `marketDynamics#contractClock="mono"` (and a ledger table without `contractClock`) is converted once at load by the clock offset the save was written under (its own `lastGameTime` and `lastMonotonicTime` when it has both, else the offset at load), so each contract keeps the time it had left; the next save writes the marker, so it is never converted twice.
+- [x] Bar `MD-N1-contract_clock_spec_test.lua` (from `createContract`, `onCropDelivered`, `checkExpiry`, `MarketDynamics:update`, `MarketSerializer` save, load, `toTable` and `applyTable`) and two rows in the MD-16 wiring bar; battery `tools/test/mutate_md_n1_contract_clock.py`.
+- [~] Not proved: the screens' "days left" on a multiplayer client (needs the client's `currentMonotonicDay`), and a real days-per-month change in game.
 
 ## 2026-12-12: a contract keeps its product across save and load (#176)
 
