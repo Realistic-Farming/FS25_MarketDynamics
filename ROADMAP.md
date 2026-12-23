@@ -124,18 +124,26 @@
 - [x] Tests: `SCS-276-drought_loss_percent_spec_test.lua` (development fails 12 of 27), battery `tools/test/mutate_scs276_md_loss.py`, 11 of 11.
 - [~] Not proved: a multiplayer session, and a season played through to the price change.
 
-## 2026-12-12: a contract keeps its product across save and load (#176)
-
-- [x] A futures contract now stores the engine's internal fill type name (`SUGARBEET`), not the text shown on the screen ("Sugar Beet", "Zuckerrübe"). Before, any product whose title was not its internal name loaded back with no product after a save, so no later sale counted toward it and it defaulted at its deadline. Every contract text now shows the product's title in the player's own language.
-- [x] Contracts saved by an older build with a title in the name field are repaired when the save loads: the title is matched in the current language, else the saved fill type index is used (with a warning in the log). A product that is no longer installed stays unresolved, as before.
-- [~] Not proved: a save and reload in a German-language game (needs an in-game run); the Esc PDA contract form and the HUD were changed by reading the code, not run.
-
 ## 2026-12-10: world events run on the game calendar (proposal #178, MD-A1)
 
 - [x] Each event kind has a rate per game year and a duration and cooldown in game months (about 0.7 starts a year in all, 4 to 14 months each) instead of about 1,090 starts a game year lasting minutes. One draw per game day crossed, on both economic models; nothing starts on raw `dt`. A days-per-month change in the middle of an event scales its remaining life and cooldown.
 - [x] Tests: `MD-A1-events_on_game_calendar_spec_test.lua` (88 rows; 36 fail on development before the file stops at the first row that needs the new code); battery `mutate_md_a1_events_calendar.cjs`.
 - [~] Not proved: in game, multiplayer, FarmTablet's minute display of a months-long event, UsedPlus reading of the duration.
 - Draft until the decisions on the proposal are made.
+
+## 2026-12-12: contracts and the update guard follow game time forward only
+
+- [x] A contract's start and deadline, the delivery match, the MD-16 sale frame, the BetterContracts deadline, the server's deadline check and the "days left" displays now read the monotonic clock (`MDMUtil.getMonotonicTime`). They read the legacy day count before, which the engine re-maps when days per month change: after a 3 to 1 change a sale no longer counted toward a contract made before it, and a raise could default a contract at once.
+- [x] The "wait after load" guard compares the monotonic clock with the save time on that clock (`marketDynamics#contractClockTime`, both save versions) and is cleared at the first pass. Before, `update` returned on every frame while the legacy day count was below the saved one, up to several game months.
+- [x] Old saves: a save without `marketDynamics#contractClock="mono"` (and a ledger table without `contractClock`) is converted once at load by the clock offset the save was written under (its own `lastGameTime` and `lastMonotonicTime` when it has both, else the offset at load), so each contract keeps the time it had left; the next save writes the marker, so it is never converted twice.
+- [x] Bar `MD-N1-contract_clock_spec_test.lua` (from `createContract`, `onCropDelivered`, `checkExpiry`, `MarketDynamics:update`, `MarketSerializer` save, load, `toTable` and `applyTable`) and two rows in the MD-16 wiring bar; battery `tools/test/mutate_md_n1_contract_clock.py`.
+- [~] Not proved: the screens' "days left" on a multiplayer client (needs the client's `currentMonotonicDay`), and a real days-per-month change in game.
+
+## 2026-12-12: a contract keeps its product across save and load (#176)
+
+- [x] A futures contract now stores the engine's internal fill type name (`SUGARBEET`), not the text shown on the screen ("Sugar Beet", "Zuckerrübe"). Before, any product whose title was not its internal name loaded back with no product after a save, so no later sale counted toward it and it defaulted at its deadline. Every contract text now shows the product's title in the player's own language.
+- [x] Contracts saved by an older build with a title in the name field are repaired when the save loads: the title is matched in the current language, else the saved fill type index is used (with a warning in the log). A product that is no longer installed stays unresolved, as before.
+- [~] Not proved: a save and reload in a German-language game (needs an in-game run); the Esc PDA contract form and the HUD were changed by reading the code, not run.
 
 ## 2026-12-12: a sale fills the oldest contract first, on both paths
 

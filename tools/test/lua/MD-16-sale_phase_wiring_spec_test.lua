@@ -319,6 +319,31 @@ do
 end
 
 -- =========================================================
+-- GROUP S5b: contract times are on the monotonic clock (MD-N1)
+-- The engine re-maps currentDay when days per month change; currentMonotonicDay
+-- does not move. A contract made at monotonic day 16 must take a sale on day 17
+-- even when the legacy day count now reads 10.
+-- =========================================================
+do
+    local DAY = 86400000.0
+    local realLegacy, realMono = MDMUtil.getGameTime, MDMUtil.getMonotonicTime
+    MDMUtil.getGameTime = function() return 10 * DAY end          -- re-mapped down
+    MDMUtil.getMonotonicTime = function() return 17 * DAY end
+    futures.contracts = { [1] = { status = "active", quantity = 300, delivered = 0, valueReceived = 0, lockedPrice = 3,
+                                  farmId = 1, fillTypeIndex = WHEAT, fillTypeName = "WHEAT", deliveryStartTime = 16 * DAY,
+                                  deliveryTime = 40 * DAY } }
+    sell({ props = { harvestOrganicOriginV1 = soilOrigin(1, 4000) } })
+    T.eq('S5b1 a sale after the legacy day count was re-mapped still reaches a contract made the day before', futures.contracts[1].delivered, 300)
+    futures.contracts = { [2] = { status = "active", quantity = 300, delivered = 0, valueReceived = 0, lockedPrice = 3,
+                                  farmId = 1, fillTypeIndex = WHEAT, fillTypeName = "WHEAT", deliveryStartTime = 18 * DAY,
+                                  deliveryTime = 40 * DAY } }
+    sell({ props = { harvestOrganicOriginV1 = soilOrigin(1, 4000) } })
+    T.eq('S5b2 a contract that has not started yet on the monotonic clock still takes nothing', futures.contracts[2].delivered, 0)
+    MDMUtil.getGameTime, MDMUtil.getMonotonicTime = realLegacy, realMono
+    futures.contracts = {}
+end
+
+-- =========================================================
 -- GROUP S6: what log.txt says
 -- =========================================================
 do
