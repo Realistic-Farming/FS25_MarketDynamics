@@ -23,6 +23,7 @@ local SellingStation_mt = { __index = SellingStation }
 function SellingStation.newBench(name, nativePrices)
     local self = setmetatable({}, SellingStation_mt)
     self.name = name
+    self.isServer = true        -- the engine sets this on every object; a client bench sets it false
     self.nativePrices = nativePrices or {}
     self.priceReads = {}        -- every value getEffectiveFillTypePrice returned, in order
     self.paid = {}              -- every price sellFillType paid
@@ -37,7 +38,8 @@ function SellingStation:getSkipSell(_farmId, _fillTypeIndex) return false end
 -- objects/SellingStation.lua:370-381, reduced to the station's own price: the
 -- seasonal and economy factors are native arithmetic PriceHook replaces on its
 -- tracked branch, and the bench only needs the value to be positive and known.
-function SellingStation:getEffectiveFillTypePrice(fillType, _toolType)
+function SellingStation:getEffectiveFillTypePrice(fillType, toolType)
+    self.lastToolType = toolType
     return self.nativePrices[fillType] or 0
 end
 
