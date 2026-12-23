@@ -139,6 +139,12 @@
 - [x] Bar `MD-N1-contract_clock_spec_test.lua` (from `createContract`, `onCropDelivered`, `checkExpiry`, `MarketDynamics:update`, `MarketSerializer` save, load, `toTable` and `applyTable`) and two rows in the MD-16 wiring bar; battery `tools/test/mutate_md_n1_contract_clock.py`.
 - [~] Not proved: the screens' "days left" on a multiplayer client (needs the client's `currentMonotonicDay`), and a real days-per-month change in game.
 
+## 2026-12-12: mdmEvent and mdmExpire run only on the server
+
+- [x] On a multiplayer client the two console commands now refuse with one line. Before, they changed only that client's own event list and the server never heard of it.
+- [x] Tests: `MD-E9-console_server_gate_spec_test.lua` (development fails 7 of 14), battery 12 of 12.
+- [~] Not proved: in game, multiplayer.
+
 ## 2026-12-12: a career loads only its own market file
 
 - [x] A career with no market file of its own starts fresh. Before, a new career could load the file of another career from the slot folder or `tempsavegame`, with that career's contracts and prices. Save writes only into the career's own folder.
