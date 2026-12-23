@@ -91,6 +91,12 @@
 - [ ] The preview (`_resolveSaleQuote`) stays BASELINE_ONLY until the PREVIEW read context and the Wizard load-value surface exist.
 - [~] In game (owed): the TESTING.md row for this PR; needs StockGuard #75 and SoilFertilizer #1150 for the origin to be known.
 
+## 2026-12-11: bcManaged kept in the own XML (persistence audit D11)
+
+- [x] `MarketSerializer:save` writes `#bcManaged` for each contract (the loader and the ledger block already carried it). Bar `MD-bcmanaged-own_xml_spec_test.lua` (development fails 4); battery `tools/test/mutate_md_bcmanaged.py`, 13 of 13.
+- [ ] Not changed here: the legacy event config migration ordering and the career-save hook question from the same audit row.
+- [~] In game (not run).
+
 ## 2026-12-12: contract requests are checked on the server
 
 - [x] `MDMContractRequestEvent.authorize` (user check, both transports), `cleanCreateParams` (price, name, quantity, deadline), called from `execute`. `MDMNetworkSyncBridge.onAction` calls the same function instead of its own copy.
@@ -113,12 +119,6 @@
 - [~] In game (owed): open Contract Details on an active contract and read the price row.
 - [ ] Not done: the value cell is 270 px wide (`MDMContractAdminDialog.xml:43`); a long amount in a wide currency was not measured.
 
-## 2026-12-11: bcManaged kept in the own XML (persistence audit D11)
-
-- [x] `MarketSerializer:save` writes `#bcManaged` for each contract (the loader and the ledger block already carried it). Bar `MD-bcmanaged-own_xml_spec_test.lua` (development fails 4); battery `tools/test/mutate_md_bcmanaged.py`, 13 of 13.
-- [ ] Not changed here: the legacy event config migration ordering and the career-save hook question from the same audit row.
-- [~] In game (not run).
-
 ## 2026-12-19: the modifier stack is bounded and crop stress lifts forage only (#190)
 
 - [x] `MarketEngine:_recalculate`: modifier product clamped to 0.60 to 1.80 (`MODIFIER_PRODUCT_MIN` and `_MAX`), bad factors skipped and logged once per id. `RWEIntegration`: forage names resolved at each check, share by area over owned cropped fields (`cs.fieldById`, `isFarmlandPlayerOwned`, `lastFruitTypeIndex`), `heldFactor` kept from the first autumn reading until the first spring reading and saved (`marketDynamics.cropStress#heldFactor`, ledger key `cropStressHeld`).
@@ -133,17 +133,24 @@
 - [~] In game (owed): settle 21 contracts for one farm, save and reload, read the contract list and the next contract id.
 - [ ] Not done: sorting the screens (the maintainers said it is a separate change if wanted).
 
+## 2026-12-22: crop stress prices read the yield loss (Seasonal Crop Stress #276)
+
+- [x] `MDMExternalIntegration:_criticalShare` reads `1 - getYieldKeepFactor(fieldId)` against 0.21; nil (Seasonal Crop Stress switched off) is no loss; a build without the getter keeps `fieldStress` 0.70.
+- [~] Ship in the same release as Seasonal Crop Stress part D (SCS#293), or before it.
+- [ ] Open for the maintainers: the 0.21 line, and whether heat and frost loss should count (they do now).
+
 ## 2026-12-10: world events run on the game calendar (proposal #178, MD-A1)
 
 - [x] `WorldEventSystem:stepDays(n)`, `_syncPeriodLength`, descriptor fields `ratePerYear`, `cooldownMonths`, `minDurationMonths`, `maxDurationMonths` (old fields still work); the ten event files carry the new values; `_advanceEventDays` replaces the 5 minute event phase; default model draws on `DAY_CHANGED`; event expiry reads the monotonic deadline on both models.
 - [~] Owed: in-game check; FarmTablet remaining-time display (other mod); decision 3 (Rare = 0.15), decision 6 (reload re-roll), maize names (MD-A3), stack bound (MD-A2), price tick (MD-A4).
 - [ ] Third-party events with the old fields keep minute durations until their authors move to the month fields.
 
-## 2026-12-22: crop stress prices read the yield loss (Seasonal Crop Stress #276)
+## 2026-12-12: contract clock (MD-N1)
 
-- [x] `MDMExternalIntegration:_criticalShare` reads `1 - getYieldKeepFactor(fieldId)` against 0.21; nil (Seasonal Crop Stress switched off) is no loss; a build without the getter keeps `fieldStress` 0.70.
-- [~] Ship in the same release as Seasonal Crop Stress part D (SCS#293), or before it.
-- [ ] Open for the maintainers: the 0.21 line, and whether heat and frost loss should count (they do now).
+- [x] See ROADMAP.md of the same date. Stacked on the contract request trust PR: its deadline check moves to the same clock (never two clocks in one check).
+- [~] Owed: a multiplayer check of the clients' "days left" (probe `currentMonotonicDay` on a client after a days-per-month change); a single player run with a real days-per-month change across a season start.
+- [ ] Known gap: `BCIntegration.getDeliveryMs` reads `env.daysPerSeason`, which looks like the wrong field (`daysPerPeriod` is the verified one); not changed here.
+- [ ] Known gap: world event deadlines still use the legacy day count (`WorldEventSystem`), as do the incumbent's own timers.
 
 ## 2026-12-12: settings sync keeps one settings table
 
