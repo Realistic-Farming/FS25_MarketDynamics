@@ -162,3 +162,8 @@
 - [x] `PriceHook`: station price times `MarketEngine:getMarketFactor`, client returns the station price, `toolType` forwarded, MD-16 premium as a ratio on top (`Md16SalePhase.rateFor` returns the baseline as a second value), purchasable cap on R, futures record `getPrice` (the station read stands when Dynamic Prices is off or the fill type is untracked).
 - [~] In game (owed): a host with a client, the displayed price after a market move.
 - [ ] Not done: bale purchases and big bags are not in the purchasable set (the big bag XML starts with wheat as a template default); a map pallet that sets its fill in another fill unit configuration is not read.
+
+## 2026-12-12: a career loads only its own market file
+
+- [x] `MarketSerializer:load` and `save` use only `<savegameDirectory>/FS25_MarketDynamics.xml`; the `savegame<index>` and `tempsavegame` fallbacks are gone. Bar `MD-T8-load_fallback_spec_test.lua`; battery `tools/test/mutate_md_t8_load_fallback.py`.
+- [~] In game (not run).
