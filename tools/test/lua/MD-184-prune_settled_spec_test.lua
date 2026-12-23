@@ -8,7 +8,7 @@
 
 local removed = {}
 local updates = 0
-MDMUtil = { getGameTime = function() return 1000.0 end }
+MDMUtil = { getGameTime = function() return 1000.0 end, getMonotonicTime = function() return 1000.0 end }
 UPIntegration = {
     onContractCreated = function() end, onContractFulfilled = function() end,
     onContractDefaulted = function() end, getPenaltyModifier = function() return 1 end,
@@ -144,6 +144,7 @@ do
     local m = newMarket()
     for i = 1, 30 do make(m, 1) end
     MDMUtil.getGameTime = function() return 9000.0 end
+    MDMUtil.getMonotonicTime = function() return 9000.0 end
     local ok, err = pcall(function() m:checkExpiry() end)
     T.ok("checkExpiry survives pruning during its walk: " .. tostring(err), ok)
     T.eq("all 30 expired, 20 kept", count(m, 1), 20)
