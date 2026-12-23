@@ -139,18 +139,25 @@
 - [~] Ship in the same release as Seasonal Crop Stress part D (SCS#293), or before it.
 - [ ] Open for the maintainers: the 0.21 line, and whether heat and frost loss should count (they do now).
 
+## 2026-12-10: world events run on the game calendar (proposal #178, MD-A1)
+
+- [x] `WorldEventSystem:stepDays(n)`, `_syncPeriodLength`, descriptor fields `ratePerYear`, `cooldownMonths`, `minDurationMonths`, `maxDurationMonths` (old fields still work); the ten event files carry the new values; `_advanceEventDays` replaces the 5 minute event phase; default model draws on `DAY_CHANGED`; event expiry reads the monotonic deadline on both models.
+- [~] Owed: in-game check; FarmTablet remaining-time display (other mod); decision 3 (Rare = 0.15), decision 6 (reload re-roll), maize names (MD-A3), stack bound (MD-A2), price tick (MD-A4).
+- [ ] Third-party events with the old fields keep minute durations until their authors move to the month fields.
+
+## 2026-12-12: contract clock (MD-N1)
+
+- [x] See ROADMAP.md of the same date. Stacked on the contract request trust PR: its deadline check moves to the same clock (never two clocks in one check).
+- [~] Owed: a multiplayer check of the clients' "days left" (probe `currentMonotonicDay` on a client after a days-per-month change); a single player run with a real days-per-month change across a season start.
+- [ ] Known gap: `BCIntegration.getDeliveryMs` reads `env.daysPerSeason`, which looks like the wrong field (`daysPerPeriod` is the verified one); not changed here.
+- [ ] Known gap: world event deadlines still use the legacy day count (`WorldEventSystem`), as do the incumbent's own timers.
+
 ## 2026-12-12: settings sync keeps one settings table
 
 - [x] `MDMSettingsSyncEvent.applyServerWide` copies the server-wide keys (table values as copies) into the live table on both the client and the server branch of `run`; `SERVER_WIDE_KEYS` and `PERSONAL_KEYS` name the two groups.
 - [x] Bar `MD-settings_sync_table_spec_test.lua` (39 rows), battery `tools/test/mutate_md_settings_sync.py` (18 of 18), suite 903 of 903.
 - [~] Owed: in game, multiplayer: a client admin changes Event Frequency in the event-settings dialog, then opens F5 and sees the new value.
 - [ ] Known gap: a NetworkSync client gets settings only after an event-settings change (no settings in the NetworkSync state array).
-
-## 2026-12-10: world events run on the game calendar (proposal #178, MD-A1)
-
-- [x] `WorldEventSystem:stepDays(n)`, `_syncPeriodLength`, descriptor fields `ratePerYear`, `cooldownMonths`, `minDurationMonths`, `maxDurationMonths` (old fields still work); the ten event files carry the new values; `_advanceEventDays` replaces the 5 minute event phase; default model draws on `DAY_CHANGED`; event expiry reads the monotonic deadline on both models.
-- [~] Owed: in-game check; FarmTablet remaining-time display (other mod); decision 3 (Rare = 0.15), decision 6 (reload re-roll), maize names (MD-A3), stack bound (MD-A2), price tick (MD-A4).
-- [ ] Third-party events with the old fields keep minute durations until their authors move to the month fields.
 
 ## 2026-12-12: settings sync admin gate
 

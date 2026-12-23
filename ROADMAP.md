@@ -124,19 +124,27 @@
 - [x] Tests: `SCS-276-drought_loss_percent_spec_test.lua` (development fails 12 of 27), battery `tools/test/mutate_scs276_md_loss.py`, 11 of 11.
 - [~] Not proved: a multiplayer session, and a season played through to the price change.
 
-## 2026-12-12: a received settings sync changes the live settings table instead of replacing it
-
-- [x] `MDMSettingsSyncEvent:run` replaced `g_MarketDynamics.settings` with the received table, on a client at every sync (at join and after each event-settings change) and on the server after a client admin's change. The F5 panel holds the original table, so after the first sync it showed old values and its edits went to a table no code reads. The sync now copies the eight server-wide fields (`pricesEnabled`, `useRealDays`, `futuresPenalty`, `eventsEnabled`, `eventFrequency`, `experimentalSystems`, `disabledEvents`, `eventCustomFillTypes`) into the existing table.
-- [x] The four personal settings (`showContractHUD`, `debugMode`, `showEventNotifications`, `eventNotificationBanner`) are no longer overwritten by another player's sync; the logger follows the player's own `debugMode`. Bar `MD-settings_sync_table_spec_test.lua`, 39 of 39 (development fails 19 rows, then stops at the first call to the new function); battery `mutate_md_settings_sync.py`, 18 of 18.
-- [~] Not proved: a multiplayer session.
-- Not here: with NetworkSync installed the join request is skipped and its state array carries no settings, so such a client gets the settings only after an event-settings change.
-
 ## 2026-12-10: world events run on the game calendar (proposal #178, MD-A1)
 
 - [x] Each event kind has a rate per game year and a duration and cooldown in game months (about 0.7 starts a year in all, 4 to 14 months each) instead of about 1,090 starts a game year lasting minutes. One draw per game day crossed, on both economic models; nothing starts on raw `dt`. A days-per-month change in the middle of an event scales its remaining life and cooldown.
 - [x] Tests: `MD-A1-events_on_game_calendar_spec_test.lua` (88 rows; 36 fail on development before the file stops at the first row that needs the new code); battery `mutate_md_a1_events_calendar.cjs`.
 - [~] Not proved: in game, multiplayer, FarmTablet's minute display of a months-long event, UsedPlus reading of the duration.
 - Draft until the decisions on the proposal are made.
+
+## 2026-12-12: contracts and the update guard follow game time forward only
+
+- [x] A contract's start and deadline, the delivery match, the MD-16 sale frame, the BetterContracts deadline, the server's deadline check and the "days left" displays now read the monotonic clock (`MDMUtil.getMonotonicTime`). They read the legacy day count before, which the engine re-maps when days per month change: after a 3 to 1 change a sale no longer counted toward a contract made before it, and a raise could default a contract at once.
+- [x] The "wait after load" guard compares the monotonic clock with the save time on that clock (`marketDynamics#contractClockTime`, both save versions) and is cleared at the first pass. Before, `update` returned on every frame while the legacy day count was below the saved one, up to several game months.
+- [x] Old saves: a save without `marketDynamics#contractClock="mono"` (and a ledger table without `contractClock`) is converted once at load by the clock offset the save was written under (its own `lastGameTime` and `lastMonotonicTime` when it has both, else the offset at load), so each contract keeps the time it had left; the next save writes the marker, so it is never converted twice.
+- [x] Bar `MD-N1-contract_clock_spec_test.lua` (from `createContract`, `onCropDelivered`, `checkExpiry`, `MarketDynamics:update`, `MarketSerializer` save, load, `toTable` and `applyTable`) and two rows in the MD-16 wiring bar; battery `tools/test/mutate_md_n1_contract_clock.py`.
+- [~] Not proved: the screens' "days left" on a multiplayer client (needs the client's `currentMonotonicDay`), and a real days-per-month change in game.
+
+## 2026-12-12: a received settings sync changes the live settings table instead of replacing it
+
+- [x] `MDMSettingsSyncEvent:run` replaced `g_MarketDynamics.settings` with the received table, on a client at every sync (at join and after each event-settings change) and on the server after a client admin's change. The F5 panel holds the original table, so after the first sync it showed old values and its edits went to a table no code reads. The sync now copies the eight server-wide fields (`pricesEnabled`, `useRealDays`, `futuresPenalty`, `eventsEnabled`, `eventFrequency`, `experimentalSystems`, `disabledEvents`, `eventCustomFillTypes`) into the existing table.
+- [x] The four personal settings (`showContractHUD`, `debugMode`, `showEventNotifications`, `eventNotificationBanner`) are no longer overwritten by another player's sync; the logger follows the player's own `debugMode`. Bar `MD-settings_sync_table_spec_test.lua`, 39 of 39 (development fails 19 rows, then stops at the first call to the new function); battery `mutate_md_settings_sync.py`, 18 of 18.
+- [~] Not proved: a multiplayer session.
+- Not here: with NetworkSync installed the join request is skipped and its state array carries no settings, so such a client gets the settings only after an event-settings change.
 
 ## 2026-12-12: only a server admin can change the server-wide settings (#183 stack)
 
