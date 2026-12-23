@@ -55,11 +55,96 @@ end
 -- SellingStation price hook
 -- ---------------------------------------------------------------------------
 
+-- Which fill types the player can buy (R-163 decision 6). Two sources, both read
+-- from the running game and cached once the map is loaded:
+--   1. buying stations: every loading station in the storage system that lists
+--      providedFillTypes (BuyingStation.lua: providedFillTypes);
+--   2. shop pallets: a store item in category PALLETS whose fill unit starts
+--      filled (startFillLevel above 0) sells that startFillType.
+-- Big bags are not read: the base game's bigBag.xml starts with WHEAT as a template
+-- default, which is not evidence that a bag of wheat is sold.
+-- Returns a set { [fillTypeIndex] = true } or nil while the game is not ready.
+local purchasableCache = nil
+local purchasableStationCount = -1
+local purchasableOwner = nil
+
+local function readPalletFillTypes(set)
+    if g_storeManager == nil or type(g_storeManager.getItems) ~= "function" then return false end
+    local items = g_storeManager:getItems()
+    if next(items) == nil then return false end
+    for _, item in pairs(items) do
+        local isPallet = false
+        if type(item.categoryNames) == "table" then
+            for _, name in ipairs(item.categoryNames) do
+                if name == "PALLETS" then isPallet = true; break end
+            end
+        end
+        if isPallet and type(item.xmlFilename) == "string"
+            and type(loadXMLFile) == "function" then
+            local handle = loadXMLFile("mdmPalletProbe", item.xmlFilename)
+            if handle ~= nil and handle ~= 0 then
+                pcall(function()
+                    local base = "vehicle.fillUnit.fillUnitConfigurations.fillUnitConfiguration(0).fillUnits"
+                    local i = 0
+                    while true do
+                        local key = string.format("%s.fillUnit(%d)", base, i)
+                        local startType = getXMLString(handle, key .. "#startFillType")
+                        if startType == nil and getXMLString(handle, key .. "#fillTypes") == nil then break end
+                        local level = getXMLFloat(handle, key .. "#startFillLevel") or 0
+                        if startType ~= nil and level > 0 then
+                            local index = g_fillTypeManager:getFillTypeIndexByName(startType)
+                            if index ~= nil then set[index] = true end
+                        end
+                        i = i + 1
+                    end
+                end)
+                delete(handle)
+            end
+        end
+    end
+    return true
+end
+
+function MDMGetPurchasableFillTypes()
+    if g_currentMission == nil or g_currentMission.storageSystem == nil or g_fillTypeManager == nil then
+        return nil
+    end
+    local stations = g_currentMission.storageSystem:getLoadingStations() or {}
+    local count = 0
+    for _ in pairs(stations) do count = count + 1 end
+    -- Built again when the number of loading stations changes (a station placed or
+    -- removed), so a read made before the map finished loading does not stay.
+    -- A new mission (another save or map) has its own storage system: never reuse the old set.
+    if purchasableCache ~= nil and count == purchasableStationCount and purchasableOwner == g_currentMission.storageSystem then
+        return purchasableCache
+    end
+    local set = {}
+    for station in pairs(stations) do
+        if type(station.providedFillTypes) == "table" then
+            for index, provided in pairs(station.providedFillTypes) do
+                if provided then set[index] = true end
+            end
+        end
+    end
+    local okPallets, sawItems = pcall(readPalletFillTypes, set)
+    if not okPallets or sawItems == false then
+        -- The shop is not loaded yet: answer from what is known and build again next time.
+        purchasableCache = nil
+        return set
+    end
+    purchasableCache = set
+    purchasableStationCount = count
+    purchasableOwner = g_currentMission.storageSystem
+    return set
+end
+
+-- The station's price with the market factor applied (server) or the station's own
+-- streamed price (client). R-163: one station price, one factor.
 if SellingStation and SellingStation.getEffectiveFillTypePrice then
     SellingStation.getEffectiveFillTypePrice = Utils.overwrittenFunction(
         SellingStation.getEffectiveFillTypePrice,
-        function(self, superFunc, fillTypeIndex)
-            local price = superFunc(self, fillTypeIndex)
+        function(self, superFunc, fillTypeIndex, toolType)
+            local price = superFunc(self, fillTypeIndex, toolType)
             if type(price) ~= "number" or price <= 0 then return price end
 
             -- Dormant until MDM is fully initialized
@@ -72,25 +157,45 @@ if SellingStation and SellingStation.getEffectiveFillTypePrice then
                 return price
             end
 
+            -- A client shows what the server streamed. The server wrote that value by
+            -- calling this method, so the factor is already inside it; applying it
+            -- again would show R squared.
+            if self.isServer == false then
+                return price
+            end
+
+            local engine = g_MarketDynamics.marketEngine
+            local factor = engine ~= nil and engine:getMarketFactor(fillTypeIndex) or nil
+            if factor == nil then
+                -- Fill type not tracked by MDM (e.g. added by another mod), or no base price.
+                return price
+            end
+
             -- [MD-16] Inside a qualified paid sale phase, the native body's one
-            -- price read (SellingStation.lua:356) takes the material rate. It is
+            -- price read (SellingStation.lua:356) takes the material premium. It is
             -- answered once, to this station and this fill type only; every
             -- other read, the futures read after the sale included, falls
-            -- through to the ordinary market price below.
+            -- through to the ordinary price below. The premium is the ratio of the
+            -- material rate to the baseline rate, applied on top of this station's
+            -- price and the market factor.
+            local premium = 1
             if Md16SalePhase ~= nil then
-                local md16Rate = Md16SalePhase.rateFor(self, fillTypeIndex)
-                if md16Rate ~= nil then
-                    return md16Rate
+                local md16Rate, baselineRate = Md16SalePhase.rateFor(self, fillTypeIndex)
+                if md16Rate ~= nil and type(baselineRate) == "number" and baselineRate > 0 then
+                    premium = md16Rate / baselineRate
                 end
             end
 
-            local mdmPrice = g_MarketDynamics.marketEngine:getPrice(fillTypeIndex)
-            if mdmPrice and mdmPrice > 0 then
-                return mdmPrice
+            -- A fill type the player can buy never pays above the station price while
+            -- the market is above its base: buy-and-resell must not profit from R. Only
+            -- R is capped; the MD-16 premium is a quality addition and stays.
+            if factor > 1 then
+                local purchasable = MDMGetPurchasableFillTypes()
+                if purchasable ~= nil and purchasable[fillTypeIndex] then
+                    factor = 1
+                end
             end
-
-            -- Fallback: fillType not tracked by MDM (e.g. added by another mod)
-            return price
+            return price * factor * premium
         end
     )
 
@@ -131,7 +236,19 @@ local function reportDelivery(station, farmId, fillDelta, fillTypeIndex, md16Ent
             g_MarketDynamics.futuresMarket:onCropDelivered(farmId, fillTypeIndex, fillDelta,
                 md16Entry.baselineRate, allocation)
         else
-            local pricePerLiter = station:getEffectiveFillTypePrice(fillTypeIndex)
+            -- R-163 decision 4: a futures delivery records the market's reference
+            -- price at delivery, not the station's paid price, so the contract
+            -- settles the market part and the player keeps the station difference.
+            -- An untracked fill type has no market price: the station's read stands.
+            -- With Dynamic Prices off the station paid its own price, and that read stands.
+            local engine = g_MarketDynamics.marketEngine
+            local pricePerLiter = nil
+            if engine ~= nil and not (g_MarketDynamics.settings and not g_MarketDynamics.settings.pricesEnabled) then
+                pricePerLiter = engine:getPrice(fillTypeIndex)
+            end
+            if pricePerLiter == nil then
+                pricePerLiter = station:getEffectiveFillTypePrice(fillTypeIndex)
+            end
             g_MarketDynamics.futuresMarket:onCropDelivered(farmId, fillTypeIndex, fillDelta, pricePerLiter)
         end
     end

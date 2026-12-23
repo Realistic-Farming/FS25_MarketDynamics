@@ -145,6 +145,17 @@
 - [x] Tests: `MD-E9-console_server_gate_spec_test.lua` (development fails 7 of 14), battery 12 of 12.
 - [~] Not proved: in game, multiplayer.
 
+## 2026-12-19: each selling station keeps its own price, the market multiplies it (#189)
+- [x] The sale price is the station's own price (its scale, the map season, its price wander and a great demand event) times the market factor R, instead of one price for the whole map. R is the market price over its base, 1.0 at a neutral market. A client shows the price the server streamed. `getPrice` still means the reference price. A futures delivery records that reference price on both paths, so the contract settles the market part and the player keeps the station difference. A fill type the shop sells (buying stations and shop pallets) never pays above its station price while R is above 1.
+- [x] Bar `MD-189-station_price_spec_test.lua` (35 rows; with `src` reverted 22 fail), one row added to the MD-16 wiring bar; battery `mutate_md189_station_price.py`, 26 of 26.
+- [~] Not proved: a second machine (client display after a market move); bought bales (hay, straw, silage) and big bags are not in the purchasable set.
+
+## 2026-12-12: a career loads only its own market file
+
+- [x] A career with no market file of its own starts fresh. Before, a new career could load the file of another career from the slot folder or `tempsavegame`, with that career's contracts and prices. Save writes only into the career's own folder.
+- [x] Tests: `MD-T8-load_fallback_spec_test.lua` (development fails 7 of 13), battery 12 of 12.
+- [~] Not proved: in game; a dedicated server whose save directory is unset would now start fresh (asked of the maintainers).
+
 ## 2026-12-12: world events name maize MAIZE, not corn (MD-A3)
 
 - [x] Drought, Bumper Harvest, Trade Disruption and Financial Panic now move the maize price: their crop lists named `corn` and `CORN`, which are not FS25 fill types, so maize was skipped. As decided on #178 (R-166), corn and dryCorn both map to `MAIZE` in the event lists, once each, Livestock Boom included. A saved Trade Disruption that names corn or dryCorn restores as maize, one factor per crop. A custom crop that an event's built-in list already holds is not applied a second time.
