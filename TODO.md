@@ -152,6 +152,12 @@
 - [ ] Known gap: `BCIntegration.getDeliveryMs` reads `env.daysPerSeason`, which looks like the wrong field (`daysPerPeriod` is the verified one); not changed here.
 - [ ] Known gap: world event deadlines still use the legacy day count (`WorldEventSystem`), as do the incumbent's own timers.
 
+## 2026-12-12: mdmEvent and mdmExpire run only on the server
+
+- [x] `isEventOwner` gate in `src/AdminCommands.lua` (`g_currentMission:getIsServer()`); read-only commands unchanged. Bar `MD-E9-console_server_gate_spec_test.lua`; battery `tools/test/mutate_md_e9_console_gate.py`.
+- [ ] Not changed: a remote admin firing events on a dedicated server (needs a network event); the dialog force button; its text names `mdmForceEvent`, which does not exist.
+- [~] In game (not run).
+
 ## 2026-12-19: each selling station keeps its own price, the market multiplies it (#189)
 - [x] `PriceHook`: station price times `MarketEngine:getMarketFactor`, client returns the station price, `toolType` forwarded, MD-16 premium as a ratio on top (`Md16SalePhase.rateFor` returns the baseline as a second value), purchasable cap on R, futures record `getPrice` (the station read stands when Dynamic Prices is off or the fill type is untracked).
 - [~] In game (owed): a host with a client, the displayed price after a market move.
