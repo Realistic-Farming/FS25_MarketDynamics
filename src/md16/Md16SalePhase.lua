@@ -249,7 +249,7 @@ function S.qualify(station, farmId, fillDelta, fillTypeIndex)
     if futures ~= nil and Md16FuturesPlan ~= nil then
         S._callCounter = S._callCounter + 1
         local now = 0
-        if MDMUtil ~= nil and type(MDMUtil.getGameTime) == "function" then now = MDMUtil.getGameTime() or 0 end
+        if MDMUtil ~= nil and type(MDMUtil.getMonotonicTime) == "function" then now = MDMUtil.getMonotonicTime() or 0 end
         planFrame = { callRef = "md16:" .. tostring(S._callCounter), farmId = farmId, fillTypeIndex = fillTypeIndex,
                       paidLitres = fillDelta, now = now, baselineRate = comps.baselineRate }
         local whyPlan
