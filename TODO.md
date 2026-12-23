@@ -145,6 +145,13 @@
 - [~] Owed: in-game check; FarmTablet remaining-time display (other mod); decision 3 (Rare = 0.15), decision 6 (reload re-roll), maize names (MD-A3), stack bound (MD-A2), price tick (MD-A4).
 - [ ] Third-party events with the old fields keep minute durations until their authors move to the month fields.
 
+## 2026-12-12: contract clock (MD-N1)
+
+- [x] See ROADMAP.md of the same date. Stacked on the contract request trust PR: its deadline check moves to the same clock (never two clocks in one check).
+- [~] Owed: a multiplayer check of the clients' "days left" (probe `currentMonotonicDay` on a client after a days-per-month change); a single player run with a real days-per-month change across a season start.
+- [ ] Known gap: `BCIntegration.getDeliveryMs` reads `env.daysPerSeason`, which looks like the wrong field (`daysPerPeriod` is the verified one); not changed here.
+- [ ] Known gap: world event deadlines still use the legacy day count (`WorldEventSystem`), as do the incumbent's own timers.
+
 ## 2026-12-12: calendar model unsubscribe order (MD-T5)
 
 - [x] `delete` calls `unsubscribe(messageType, self, callback)` for the native HOUR and DAY subscriptions, as the incumbent branch does.
