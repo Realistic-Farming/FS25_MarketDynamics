@@ -91,6 +91,12 @@
 - [ ] The preview (`_resolveSaleQuote`) stays BASELINE_ONLY until the PREVIEW read context and the Wizard load-value surface exist.
 - [~] In game (owed): the TESTING.md row for this PR; needs StockGuard #75 and SoilFertilizer #1150 for the origin to be known.
 
+## 2026-12-11: bcManaged kept in the own XML (persistence audit D11)
+
+- [x] `MarketSerializer:save` writes `#bcManaged` for each contract (the loader and the ledger block already carried it). Bar `MD-bcmanaged-own_xml_spec_test.lua` (development fails 4); battery `tools/test/mutate_md_bcmanaged.py`, 13 of 13.
+- [ ] Not changed here: the legacy event config migration ordering and the career-save hook question from the same audit row.
+- [~] In game (not run).
+
 ## 2026-12-12: contract requests are checked on the server
 
 - [x] `MDMContractRequestEvent.authorize` (user check, both transports), `cleanCreateParams` (price, name, quantity, deadline), called from `execute`. `MDMNetworkSyncBridge.onAction` calls the same function instead of its own copy.
@@ -112,12 +118,6 @@
 - [x] Bar `MD-B2-locked_price_label_spec_test.lua`, 10 rows (development fails 6 of them, and row A1 of the currency bar once it expects one label); battery 12 of 12.
 - [~] In game (owed): open Contract Details on an active contract and read the price row.
 - [ ] Not done: the value cell is 270 px wide (`MDMContractAdminDialog.xml:43`); a long amount in a wide currency was not measured.
-
-## 2026-12-11: bcManaged kept in the own XML (persistence audit D11)
-
-- [x] `MarketSerializer:save` writes `#bcManaged` for each contract (the loader and the ledger block already carried it). Bar `MD-bcmanaged-own_xml_spec_test.lua` (development fails 4); battery `tools/test/mutate_md_bcmanaged.py`, 13 of 13.
-- [ ] Not changed here: the legacy event config migration ordering and the career-save hook question from the same audit row.
-- [~] In game (not run).
 
 ## 2026-12-19: the modifier stack is bounded and crop stress lifts forage only (#190)
 
@@ -144,6 +144,13 @@
 - [x] `WorldEventSystem:stepDays(n)`, `_syncPeriodLength`, descriptor fields `ratePerYear`, `cooldownMonths`, `minDurationMonths`, `maxDurationMonths` (old fields still work); the ten event files carry the new values; `_advanceEventDays` replaces the 5 minute event phase; default model draws on `DAY_CHANGED`; event expiry reads the monotonic deadline on both models.
 - [~] Owed: in-game check; FarmTablet remaining-time display (other mod); decision 3 (Rare, set to 0.5 in MD-E8), decision 6 (reload re-roll), maize names (MD-A3), stack bound (MD-A2), price tick (MD-A4).
 - [ ] Third-party events with the old fields keep minute durations until their authors move to the month fields.
+
+## 2026-12-12: contract clock (MD-N1)
+
+- [x] See ROADMAP.md of the same date. Stacked on the contract request trust PR: its deadline check moves to the same clock (never two clocks in one check).
+- [~] Owed: a multiplayer check of the clients' "days left" (probe `currentMonotonicDay` on a client after a days-per-month change); a single player run with a real days-per-month change across a season start.
+- [ ] Known gap: `BCIntegration.getDeliveryMs` reads `env.daysPerSeason`, which looks like the wrong field (`daysPerPeriod` is the verified one); not changed here.
+- [ ] Known gap: world event deadlines still use the legacy day count (`WorldEventSystem`), as do the incumbent's own timers.
 
 ## 2026-12-12: "Rare" event frequency is 0.5 everywhere (MD-E8)
 
