@@ -131,6 +131,14 @@
 - [~] Not proved: in game, multiplayer, FarmTablet's minute display of a months-long event, UsedPlus reading of the duration.
 - Draft until the decisions on the proposal are made.
 
+## 2026-12-12: contracts and the update guard follow game time forward only
+
+- [x] A contract's start and deadline, the delivery match, the MD-16 sale frame, the BetterContracts deadline, the server's deadline check and the "days left" displays now read the monotonic clock (`MDMUtil.getMonotonicTime`). They read the legacy day count before, which the engine re-maps when days per month change: after a 3 to 1 change a sale no longer counted toward a contract made before it, and a raise could default a contract at once.
+- [x] The "wait after load" guard compares the monotonic clock with the save time on that clock (`marketDynamics#contractClockTime`, both save versions) and is cleared at the first pass. Before, `update` returned on every frame while the legacy day count was below the saved one, up to several game months.
+- [x] Old saves: a save without `marketDynamics#contractClock="mono"` (and a ledger table without `contractClock`) is converted once at load by the clock offset the save was written under (its own `lastGameTime` and `lastMonotonicTime` when it has both, else the offset at load), so each contract keeps the time it had left; the next save writes the marker, so it is never converted twice.
+- [x] Bar `MD-N1-contract_clock_spec_test.lua` (from `createContract`, `onCropDelivered`, `checkExpiry`, `MarketDynamics:update`, `MarketSerializer` save, load, `toTable` and `applyTable`) and two rows in the MD-16 wiring bar; battery `tools/test/mutate_md_n1_contract_clock.py`.
+- [~] Not proved: the screens' "days left" on a multiplayer client (needs the client's `currentMonotonicDay`), and a real days-per-month change in game.
+
 ## 2026-12-12: world events name maize MAIZE, not corn (MD-A3)
 
 - [x] Drought, Bumper Harvest, Trade Disruption and Financial Panic now move the maize price: their crop lists named `corn` and `CORN`, which are not FS25 fill types, so maize was skipped. As decided on #178 (R-166), corn and dryCorn both map to `MAIZE` in the event lists, once each, Livestock Boom included. A saved Trade Disruption that names corn or dryCorn restores as maize, one factor per crop. A custom crop that an event's built-in list already holds is not applied a second time.
