@@ -3,7 +3,7 @@
 -- ported against the BUILT modules rather than against local copies of the
 -- arithmetic, plus production cases for the parts of this subset the reference
 -- bar does not reach.
---!load: tools/test/lua/fixtures/stockguard_handle_mirror.lua, src/OrganicPremiumBridge.lua, src/MarketEngine.lua, src/FuturesMarket.lua, src/md16/Md16Values.lua, src/md16/Md16Material.lua, src/md16/Md16SaleComponents.lua, src/md16/Md16FuturesPlan.lua, src/md16/Md16Resolvers.lua, src/md16/Md16SalePhase.lua, src/md16/MarketDynamicsSalePreviewEvent.lua, src/MarketDynamics.lua
+--!load: tools/test/lua/fixtures/stockguard_handle_mirror.lua, src/OrganicPremiumBridge.lua, src/MarketEngine.lua, src/FuturesMarket.lua, src/events/MDMContractNoticeEvent.lua, src/md16/Md16Values.lua, src/md16/Md16Material.lua, src/md16/Md16SaleComponents.lua, src/md16/Md16FuturesPlan.lua, src/md16/Md16Resolvers.lua, src/md16/Md16SalePhase.lua, src/md16/MarketDynamicsSalePreviewEvent.lua, src/MarketDynamics.lua
 --
 -- Engine-neutral. Nothing here proves native station execution, GUI, locale,
 -- multiplayer or save behaviour; those are implementation and release
@@ -104,7 +104,7 @@ T.eq('B22 bucket order is A, B, C, then grade-unavailable',
 -- =========================================================
 -- GROUP C: sale components from the REAL engine
 -- =========================================================
-g_server = {}
+g_server = { broadcastEvent = function() end }
 C.reset()
 local calls = 0
 local organicCalls = 0
@@ -344,7 +344,7 @@ E.onRequest = function() ran = ran + 1 end
 local request = E.newRequest(E.KIND_STOCKS, 5, {})
 local reqStream = _sfMockStream()
 request:writeStream(reqStream, mockConnection(true))
-g_server = {}
+g_server = { broadcastEvent = function() end }
 local received = E.emptyNew()
 received.readStream(received, reqStream, mockConnection(true))
 T.eq('G27 a request whose source claims to be the server is refused before apply', ran, 0)
@@ -668,7 +668,7 @@ do
 
     -- The same call on the server does capture, so J6 is about the role and not
     -- about the call simply never running.
-    g_server = {}
+    g_server = { broadcastEvent = function() end }
     local server = setmetatable({ prices = { [3] = { base = 100, volatilityFactor = 1, modifiers = {}, current = nil } } }, { __index = MarketEngine })
     server:_recalculate(3)
     T.ok('J6b the server on the identical call does capture', C.get(3) ~= nil)

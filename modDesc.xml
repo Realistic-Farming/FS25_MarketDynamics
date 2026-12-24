@@ -55,6 +55,7 @@
         <sourceFile filename="src/gui/MdRfPdaGuest.lua" />
         <sourceFile filename="src/events/MDMContractRequestEvent.lua" />
         <sourceFile filename="src/events/MDMContractSyncEvent.lua" />
+        <sourceFile filename="src/events/MDMContractNoticeEvent.lua" />
         <sourceFile filename="src/events/MDMContractSyncRequestEvent.lua" />
         <sourceFile filename="src/events/MDMSettingsSyncEvent.lua" />
         <sourceFile filename="src/events/MDMMarketSyncEvent.lua" />

@@ -1,4 +1,4 @@
---!load: src/MarketSerializer.lua, src/MarketEngine.lua, src/FuturesMarket.lua
+--!load: src/MarketSerializer.lua, src/MarketEngine.lua, src/FuturesMarket.lua, src/events/MDMContractNoticeEvent.lua
 -- A contract the base game's mission system pays (bcManaged) must stay
 -- bcManaged across a save and reload of the own XML. FuturesMarket skips its
 -- own payout and penalty for such a contract; if the flag is lost on reload
