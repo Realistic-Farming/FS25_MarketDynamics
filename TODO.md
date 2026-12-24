@@ -167,3 +167,8 @@
 
 - [x] `MarketSerializer:load` and `save` use only `<savegameDirectory>/FS25_MarketDynamics.xml`; the `savegame<index>` and `tempsavegame` fallbacks are gone. Bar `MD-T8-load_fallback_spec_test.lua`; battery `tools/test/mutate_md_t8_load_fallback.py`.
 - [~] In game (not run).
+
+## 2026-12-12: calendar model unsubscribe order (MD-T5)
+
+- [x] `delete` calls `unsubscribe(messageType, self, callback)` for the native HOUR and DAY subscriptions, as the incumbent branch does.
+- [~] Owed: in-game check of a second save in one process.

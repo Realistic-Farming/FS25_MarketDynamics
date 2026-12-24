@@ -155,3 +155,10 @@
 - [x] A career with no market file of its own starts fresh. Before, a new career could load the file of another career from the slot folder or `tempsavegame`, with that career's contracts and prices. Save writes only into the career's own folder.
 - [x] Tests: `MD-T8-load_fallback_spec_test.lua` (development fails 7 of 13), battery 12 of 12.
 - [~] Not proved: in game; a dedicated server whose save directory is unset would now start fresh (asked of the maintainers).
+
+## 2026-12-12: the calendar model unsubscribes with the right argument order (MD-T5)
+
+- [x] `MarketDynamics:delete` now removes the calendar model's HOUR_CHANGED and DAY_CHANGED subscriptions (the call had the callback and the target swapped, so nothing matched and a deleted coordinator kept receiving ticks). This is MAINTENANCE row 307.
+- [x] Tests: `MD-T5-calendar_unsubscribe_spec_test.lua` (14 rows; 5 fail before the change); battery `mutate_md_t5_calendar_unsubscribe.cjs`, 12 of 12 killed.
+- [~] Not proved: in game (a second save in one process).
+- Draft: stacked on the calendar events change (#179).
