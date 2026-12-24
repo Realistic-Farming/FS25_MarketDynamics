@@ -155,3 +155,10 @@
 - [x] A career with no market file of its own starts fresh. Before, a new career could load the file of another career from the slot folder or `tempsavegame`, with that career's contracts and prices. Save writes only into the career's own folder.
 - [x] Tests: `MD-T8-load_fallback_spec_test.lua` (development fails 7 of 13), battery 12 of 12.
 - [~] Not proved: in game; a dedicated server whose save directory is unset would now start fresh (asked of the maintainers).
+
+## 2026-12-12: a received settings sync changes the live settings table instead of replacing it
+
+- [x] `MDMSettingsSyncEvent:run` replaced `g_MarketDynamics.settings` with the received table, on a client at every sync (at join and after each event-settings change) and on the server after a client admin's change. The F5 panel holds the original table, so after the first sync it showed old values and its edits went to a table no code reads. The sync now copies the eight server-wide fields (`pricesEnabled`, `useRealDays`, `futuresPenalty`, `eventsEnabled`, `eventFrequency`, `experimentalSystems`, `disabledEvents`, `eventCustomFillTypes`) into the existing table.
+- [x] The four personal settings (`showContractHUD`, `debugMode`, `showEventNotifications`, `eventNotificationBanner`) are no longer overwritten by another player's sync; the logger follows the player's own `debugMode`. Bar `MD-settings_sync_table_spec_test.lua`, 39 of 39 (development fails 19 rows, then stops at the first call to the new function); battery `mutate_md_settings_sync.py`, 18 of 18.
+- [~] Not proved: a multiplayer session.
+- Not here: with NetworkSync installed the join request is skipped and its state array carries no settings, so such a client gets the settings only after an event-settings change.
