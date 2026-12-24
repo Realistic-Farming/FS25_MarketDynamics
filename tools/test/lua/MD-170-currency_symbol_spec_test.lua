@@ -49,7 +49,7 @@ UPIntegration = { onContractCreated = function() end, onContractFulfilled = func
 MoneyType = MoneyType or { OTHER = 0 }
 FSBaseMission = FSBaseMission or {}
 FSBaseMission.INGAME_NOTIFICATION_OK, FSBaseMission.INGAME_NOTIFICATION_CRITICAL = 1, 2
-g_server = nil
+g_server = { broadcastEvent = function() end }  -- settlement runs on the server only; the engine tells a server by g_server ~= nil
 g_localPlayer = { farmId = 1 }
 local NOTES = {}
 g_currentMission.isServer, g_currentMission.isClient = true, true

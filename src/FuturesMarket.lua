@@ -242,7 +242,7 @@ function FuturesMarket:_fulfillContract(id)
     local contract = self.contracts[id]
     if not contract then return end
     if contract.status ~= "active" then return end  -- already settled; skip
-    if g_currentMission and g_currentMission.isClient and not g_currentMission.isServer then return end
+    if g_server == nil then return end  -- g_currentMission.isServer and .isClient are never set by the engine
 
     contract.status = "fulfilled"
 
@@ -251,6 +251,7 @@ function FuturesMarket:_fulfillContract(id)
     if contract.bcManaged then
         MDMLog.info("FuturesMarket: contract #" .. id .. " FULFILLED (BC-managed — no MDM payout)")
         UPIntegration.onContractFulfilled(id, contract.farmId, 0)
+        MDMContractSyncEvent.sendToClients(MDMContractSyncEvent.SYNC_UPDATE, contract)  -- server only: the guard at the top of this function
         self:_pruneSettled(contract.farmId)
         return
     end
@@ -315,7 +316,7 @@ function FuturesMarket:_defaultContract(id)
     local contract = self.contracts[id]
     if not contract then return end
     if contract.status ~= "active" then return end  -- already settled; skip
-    if g_currentMission and g_currentMission.isClient and not g_currentMission.isServer then return end
+    if g_server == nil then return end  -- g_currentMission.isServer and .isClient are never set by the engine
 
     contract.status = "defaulted"
 
@@ -323,6 +324,7 @@ function FuturesMarket:_defaultContract(id)
     if contract.bcManaged then
         MDMLog.warn("FuturesMarket: contract #" .. id .. " DEFAULTED (BC-managed — no MDM penalty)")
         UPIntegration.onContractDefaulted(id, contract.farmId, 0)
+        MDMContractSyncEvent.sendToClients(MDMContractSyncEvent.SYNC_UPDATE, contract)  -- server only: the guard at the top of this function
         self:_pruneSettled(contract.farmId)
         return
     end

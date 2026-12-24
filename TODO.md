@@ -167,3 +167,8 @@
 
 - [x] `MarketSerializer:load` and `save` use only `<savegameDirectory>/FS25_MarketDynamics.xml`; the `savegame<index>` and `tempsavegame` fallbacks are gone. Bar `MD-T8-load_fallback_spec_test.lua`; battery `tools/test/mutate_md_t8_load_fallback.py`.
 - [~] In game (not run).
+
+## 2026-12-12: server guards on UsedPlus calls and settlement work
+
+- [x] Nine guards in `UPIntegration.lua` and `FuturesMarket.lua` now `g_server == nil`; `sendToClients` added to the two BC-managed settlement branches. Bar `MD-Tn-up_server_guard_spec_test.lua`; battery `tools/test/mutate_md_tn_up_guard.py`; `MD-170` stub gets a `g_server`.
+- [ ] Not changed: `BCIntegration._onMissionFinish` on clients, `AdminCommands.lua:187`, `durationHours` unit.

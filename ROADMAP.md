@@ -155,3 +155,9 @@
 - [x] A career with no market file of its own starts fresh. Before, a new career could load the file of another career from the slot folder or `tempsavegame`, with that career's contracts and prices. Save writes only into the career's own folder.
 - [x] Tests: `MD-T8-load_fallback_spec_test.lua` (development fails 7 of 13), battery 12 of 12.
 - [~] Not proved: in game; a dedicated server whose save directory is unset would now start fresh (asked of the maintainers).
+
+## 2026-12-12: server guards on UsedPlus calls and settlement work
+
+- [x] The guards that keep UsedPlus calls and contract settlement on the server read two mission fields the game never sets, so they never stopped a client. They now test `g_server`. A client no longer settles a contract itself or calls UsedPlus; a BC-managed settlement is sent to clients.
+- [x] Tests: `MD-Tn-up_server_guard_spec_test.lua` (development fails 8 of 20), battery 13 of 13.
+- [~] Not proved: in game, multiplayer. Clients no longer see the settlement notice (asked of the maintainers).

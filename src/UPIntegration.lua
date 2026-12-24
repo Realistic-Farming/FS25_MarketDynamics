@@ -121,7 +121,7 @@ end
 -- Post-load re-registration pass for active contracts.
 function UPIntegration.reregisterActiveContracts(contracts)
     if not UPIntegration.isEnabled() then return end
-    if g_currentMission and g_currentMission.isClient and not g_currentMission.isServer then return end
+    if g_server == nil then return end  -- g_currentMission.isServer and .isClient are never set by the engine
 
     local count = 0
     for _, contract in pairs(contracts) do
@@ -153,7 +153,7 @@ end
 
 function UPIntegration.onContractCreated(contractId, farmId, params)
     if not UPIntegration.isEnabled() then return end
-    if g_currentMission and g_currentMission.isClient and not g_currentMission.isServer then return end
+    if g_server == nil then return end  -- g_currentMission.isServer and .isClient are never set by the engine
 
     local upDealId = getAPI().registerExternalDeal(
         MOD_NAME, contractId, farmId, {
@@ -174,7 +174,7 @@ end
 
 function UPIntegration.onContractFulfilled(contractId, farmId, payoutAmount)
     if not UPIntegration.isEnabled() then return end
-    if g_currentMission and g_currentMission.isClient and not g_currentMission.isServer then return end
+    if g_server == nil then return end  -- g_currentMission.isServer and .isClient are never set by the engine
 
     local upDealId = _dealIds[contractId]
     if not upDealId then
@@ -190,7 +190,7 @@ end
 
 function UPIntegration.onContractDefaulted(contractId, farmId, penaltyAmount)
     if not UPIntegration.isEnabled() then return end
-    if g_currentMission and g_currentMission.isClient and not g_currentMission.isServer then return end
+    if g_server == nil then return end  -- g_currentMission.isServer and .isClient are never set by the engine
 
     local upDealId = _dealIds[contractId]
     if not upDealId then
@@ -224,7 +224,7 @@ end
 
 function UPIntegration.getCreditScore(farmId)
     if not UPIntegration.isEnabled() then return nil end
-    if g_currentMission and g_currentMission.isClient and not g_currentMission.isServer then return nil end
+    if g_server == nil then return nil end  -- g_currentMission.isServer and .isClient are never set by the engine
     return getAPI().getCreditScore(farmId)
 end
 
@@ -234,7 +234,7 @@ end
 
 function UPIntegration.onWorldEventFired(eventId, intensity, durationMs)
     if not UPIntegration.isEnabled() then return end
-    if g_currentMission and g_currentMission.isClient and not g_currentMission.isServer then return end
+    if g_server == nil then return end  -- g_currentMission.isServer and .isClient are never set by the engine
 
     local modFn = EVENT_MODIFIERS[eventId]
     if not modFn then
@@ -256,7 +256,7 @@ end
 
 function UPIntegration.onWorldEventExpired(eventId)
     if not UPIntegration.isEnabled() then return end
-    if g_currentMission and g_currentMission.isClient and not g_currentMission.isServer then return end
+    if g_server == nil then return end  -- g_currentMission.isServer and .isClient are never set by the engine
 
     if not EVENT_MODIFIERS[eventId] then return end
 

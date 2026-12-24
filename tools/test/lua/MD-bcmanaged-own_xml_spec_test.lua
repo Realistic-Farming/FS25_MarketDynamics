@@ -44,6 +44,8 @@ local function contract(id, managed)
              deliveryTime = 9000, deliveryStartTime = 0, delivered = 0, valueReceived = 0, status = "active", bcManaged = managed }
 end
 
+g_server = { broadcastEvent = function() end }  -- the settlement guard reads g_server, not the mission flags
+MDMContractSyncEvent = { SYNC_UPDATE = 1, sendToClients = function() end }
 g_currentMission = { missionInfo = { savegameDirectory = "save" }, isServer = true, isClient = true }
 getUserProfileAppPath = function() return "profile/" end
 fileExists = function() return true end
@@ -72,7 +74,6 @@ local paid = 0
 g_currentMission.addMoney = function(_, amount) paid = paid + amount end
 g_currentMission.addIngameNotification = function() end
 g_localPlayer = nil
-g_server = nil
 local fm = FuturesMarket.new()
 fm.contracts = b.futuresMarket.contracts
 fm:_fulfillContract(1)
