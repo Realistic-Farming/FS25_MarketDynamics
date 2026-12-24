@@ -155,3 +155,9 @@
 - [x] A career with no market file of its own starts fresh. Before, a new career could load the file of another career from the slot folder or `tempsavegame`, with that career's contracts and prices. Save writes only into the career's own folder.
 - [x] Tests: `MD-T8-load_fallback_spec_test.lua` (development fails 7 of 13), battery 12 of 12.
 - [~] Not proved: in game; a dedicated server whose save directory is unset would now start fresh (asked of the maintainers).
+
+## 2026-12-12: "Rare" event frequency is 0.5 everywhere (MD-E8)
+
+- [x] Rare is 0.5, as decided on #178 (R-161), in the F5 panel, the event settings dialog, the Esc card, the tooltips and the settings hub label. A save that holds 0.15 or 0.4 (the two earlier "Rare" values) loads as 0.5. The panel matches an option within a small tolerance, so a reloaded futures penalty of 15% no longer shows as 8%.
+- [x] Tests: `MD-E8-rare_frequency_spec_test.lua` (35 rows; 12 fail before the change); battery `mutate_md_e8_rare_frequency.cjs`, 20 of 20 killed.
+- [~] Not proved: in game.

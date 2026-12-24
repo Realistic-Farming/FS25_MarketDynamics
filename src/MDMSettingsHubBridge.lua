@@ -38,7 +38,7 @@ function MDMSettingsHubBridge.register(mdm)
     local defs = {
         { id = "pricesEnabled",           type = "bool",  default = s.pricesEnabled,           adminOnly = true,  label = "Dynamic Prices Enabled" },
         { id = "eventsEnabled",           type = "bool",  default = s.eventsEnabled,           adminOnly = true,  label = "World Events Enabled" },
-        { id = "eventFrequency",          type = "float", default = s.eventFrequency,          adminOnly = true,  min = 0, max = 5, label = "Event Frequency (0.4=Rare, 1=Normal, 2=Frequent)" },
+        { id = "eventFrequency",          type = "float", default = s.eventFrequency,          adminOnly = true,  min = 0, max = 5, label = "Event Frequency (0.5=Rare, 1=Normal, 2=Frequent)" },
         { id = "futuresPenalty",          type = "float", default = s.futuresPenalty,          adminOnly = true,  min = 0, max = 1, label = "Futures Contract Penalty" },
         { id = "useRealDays",             type = "bool",  default = s.useRealDays,             adminOnly = true,  label = "Contracts Track Real Days" },
         { id = "showEventNotifications",  type = "bool",  default = s.showEventNotifications,  adminOnly = false, label = "Event Notifications" },

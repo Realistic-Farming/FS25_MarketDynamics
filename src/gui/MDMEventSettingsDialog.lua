@@ -20,7 +20,7 @@ MDMEventSettingsDialog = MDMEventSettingsDialog or {}
 local MDMEventSettingsDialog_mt = Class(MDMEventSettingsDialog, MessageDialog)
 
 local MAX_EVENT_ROWS = 10
-local FREQ_RARE      = 0.4
+local FREQ_RARE      = 0.5
 local FREQ_NORMAL    = 1.0
 local FREQ_HIGH      = 2.0
 

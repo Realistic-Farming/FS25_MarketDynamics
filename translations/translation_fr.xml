@@ -152,7 +152,7 @@
         <text name="mdm_events_enabled_tooltip" text="Activer ou désactiver les événements mondiaux. Les prix continuent de fluctuer même si les événements sont désactivés."/>
         <text name="mdm_header_world_events" text="ÉVÉNEMENTS MONDIAUX"/>
         <text name="mdm_event_frequency" text="Fréquence des événements"/>
-        <text name="mdm_event_frequency_tooltip" text="Détermine la fréquence des événements. Rare=0.4x, Normal=1x, Fréquent=2x la probabilité de base à chaque vérification."/>
+        <text name="mdm_event_frequency_tooltip" text="Détermine la fréquence des événements. Rare=0.5x, Normal=1x, Fréquent=2x la probabilité de base à chaque vérification."/>
         <text name="mdm_header_futures" text="Contrats à terme"/>
         <text name="mdm_default_penalty" text="Pénalité par défaut"/>
         <text name="mdm_default_penalty_tooltip" text="Pénalité appliquée à la valeur non livrée du contrat lorsqu'une échéance est dépassée."/>

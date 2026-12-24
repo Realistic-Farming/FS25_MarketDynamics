@@ -515,7 +515,15 @@ function MarketSerializer:load(coordinator)
         if eventsEnabled ~= nil then s.eventsEnabled = eventsEnabled end
 
         local eventFrequency = xmlFile:getFloat("marketDynamics.settings#eventFrequency")
-        if eventFrequency and eventFrequency > 0 then s.eventFrequency = eventFrequency end
+        if eventFrequency and eventFrequency > 0 then
+            -- Rare is 0.5 (R-161). Older builds offered it as 0.15 (F5 panel) and as 0.4
+            -- (event dialog, Esc card), so a save that holds either (as a 32-bit float)
+            -- was a player picking "Rare". Other values are kept as saved.
+            if math.abs(eventFrequency - 0.15) < 0.01 or math.abs(eventFrequency - 0.4) < 0.01 then
+                eventFrequency = 0.5
+            end
+            s.eventFrequency = eventFrequency
+        end
 
         local futuresPenalty = xmlFile:getFloat("marketDynamics.settings#futuresPenalty")
         if futuresPenalty and futuresPenalty > 0 then s.futuresPenalty = futuresPenalty end

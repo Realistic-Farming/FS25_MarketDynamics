@@ -220,7 +220,7 @@
         <text name="mdm_events_enabled_tooltip"  text="Enable or disable world events. Prices still fluctuate when events are off." />
         <text name="mdm_header_world_events"     text="World Events" />
         <text name="mdm_event_frequency"         text="Event Frequency" />
-        <text name="mdm_event_frequency_tooltip" text="How often events occur. Rare=0.4x, Normal=1x, Frequent=2x the base probability per check." />
+        <text name="mdm_event_frequency_tooltip" text="How often events occur. Rare=0.5x, Normal=1x, Frequent=2x the base probability per check." />
         <text name="mdm_header_futures"          text="Futures Contracts" />
         <text name="mdm_default_penalty"         text="Default Penalty" />
         <text name="mdm_default_penalty_tooltip" text="Penalty on the undelivered contract value when a deadline is missed." />

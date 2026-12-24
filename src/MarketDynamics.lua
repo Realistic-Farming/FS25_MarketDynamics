@@ -40,7 +40,7 @@ function MarketDynamics.new(modDir, modName)
         pricesEnabled        = true,   -- When false, PriceHook passes through to vanilla prices
         debugMode            = false,  -- MDMLog.debugEnabled mirror (also set directly on MDMLog)
         eventsEnabled        = true,   -- When false, WorldEventSystem skips probability rolls
-        eventFrequency       = 1.0,   -- Probability scale: 0.4=Rare, 1.0=Normal, 2.0=Frequent
+        eventFrequency       = 1.0,   -- Probability scale: 0.5=Rare, 1.0=Normal, 2.0=Frequent
         futuresPenalty       = 0.15,  -- Default penalty fraction on unfulfilled contracts
         showEventNotifications = true, -- Master on/off for world-event alerts
         eventNotificationBanner = false, -- false = pop-up dialog (default), true = discreet banner (#94)
