@@ -202,11 +202,14 @@ for _, tname in ipairs({ "event", "networksync" }) do
 
     -- (6) the name is text other players read: bounded, never nil
     reset(); send(1, E.ACTION_CREATE, good({ fillTypeName = string.rep("x", 500) }))
-    T.eq(t("6 a 500 character name is cut to 64"), only() and #only().fillTypeName, 64)
+    -- The request's name is cut to 64 by cleanCreateParams; the contract then keeps the engine's
+    -- internal name (FuturesMarket:createContract, MD-N2), so the stored name is "WHEAT".
+    T.eq(t("6 a 500 character name is cut to 64 (cleanCreateParams)"), #E.cleanCreateParams(good({ fillTypeName = string.rep("x", 500) })).fillTypeName, 64)
+    T.eq(t("6a the contract stores the internal name, not the 500 characters"), only() and only().fillTypeName, "WHEAT")
     reset(); send(1, E.ACTION_CREATE, good({ fillTypeName = "" }))
     T.eq(t("6b an empty name becomes the engine's name"), only() and only().fillTypeName, "WHEAT")
     reset(); send(1, E.ACTION_CREATE, good({ fillTypeName = "Weizen" }))
-    T.eq(t("6c a normal title is kept (which name a contract keeps is decided at creation)"), only() and only().fillTypeName, "Weizen")
+    T.eq(t("6c a title in the request is replaced by the internal name at creation (MD-N2)"), only() and only().fillTypeName, "WHEAT")
 
     -- (5) forfeit
     reset(); send(1, E.ACTION_CREATE, good())
@@ -241,7 +244,7 @@ T.ok("event: a connection with no user cannot admin-cancel", futures.contracts[o
 reset(); transports.host(nil, E.ACTION_CREATE, good({ lockedPrice = QUOTE * 10, fillTypeName = "Weizen" }))
 T.eq("host: one contract", count(), 1)
 T.near("host: stored price is the quote (the Market screen's invariant)", only() and only().lockedPrice or -1, QUOTE, 1e-9)
-T.eq("host: the title is kept, bounded", only() and only().fillTypeName, "Weizen")
+T.eq("host: the stored name is the internal name (MD-N2)", only() and only().fillTypeName, "WHEAT")
 reset(); transports.host(nil, E.ACTION_CREATE, good({ quantity = -1 }))
 T.eq("host: a bad quantity is refused too", count(), 0)
 
