@@ -167,3 +167,8 @@
 
 - [x] `MarketSerializer:load` and `save` use only `<savegameDirectory>/FS25_MarketDynamics.xml`; the `savegame<index>` and `tempsavegame` fallbacks are gone. Bar `MD-T8-load_fallback_spec_test.lua`; battery `tools/test/mutate_md_t8_load_fallback.py`.
 - [~] In game (not run).
+
+## 2026-12-12: world events name maize MAIZE, not corn (MD-A3)
+
+- [x] The five event crop lists name `maize` / `MAIZE` once and no `dryCorn` (R-166); `MDMEventConfig.hasBuiltInModifier` makes `applyExtra` and Trade Disruption's custom crops skip a fill type the event already holds.
+- [~] Owed: in-game check; Biofuel Initiative maize question.
